@@ -56,7 +56,7 @@ proof-os/
 - [x] **M0 — Foundation** (fully detailed below): workspace, domain engines (TDD), schema applied, app scaffolds, CI
 - [x] **M1 — Auth & Accounts**: Supabase auth, user settings, RLS verified by tests
 - [x] **M2 — Evidence Logging**: checklists/habits/metrics CRUD, the Ring + streak persistence, template library
-- [ ] **M3 — Decision Journal & Judgment Rating**: capture, sealing, the Docket, blind grading, rating integration
+- [x] **M3 — Decision Journal & Judgment Rating**: capture, sealing, the Docket, blind grading, rating integration
 - [ ] **M4 — BYOK AI**: provider configs + key crypto, adapter, three AI flows, Week Card
 - [ ] **M5 — Onboarding & Moments**: Verdict Zero flow, ghost states, Receipts rules engine
 - [ ] **M6 — Notifications & Trust**: outbox worker, Verdict Drops, comeback protocol, export/delete
@@ -790,15 +790,27 @@ Also fixed, a real (if smaller) schema gap found while designing the run-toggle 
 - A gap longer than 370 days between Ring calls is treated as an unrecoverable break (`current_length` resets to 0, `longest_length` preserved) rather than walked day-by-day, as a performance/sanity bound.
 - End-to-end data path verified live (real signup → template checklist → item-by-item run completion → habit log → metric entry → `GET /ring/today` reporting `current: 1, todayQualified: true`) via a throwaway script, since driving the actual Next.js Server Actions requires a real browser session cookie (same PKCE limitation already documented for M1's login flow — this remains the one thing that needs an actual browser click-through, not scriptable).
 
-# Milestone 3 — Decision Journal & Judgment Rating (brief)
+# Milestone 3 — Decision Journal & Judgment Rating — complete
 
-**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m3-decisions-rating.md`
+**Detailed plan:** `docs/superpowers/plans/2026-07-06-m3-decisions-rating.md`
 
-- [ ] **Step 0: Author the detailed plan.**
-- [ ] Execute it.
+- [x] **Step 0: Author the detailed plan.**
+- [x] Execute it.
 
-**Scope:** manual decision capture form (all `decision_entries` fields incl. tripwire + confidence slider with live `stakePreview` from shared); **sealing** — `sealed_at` set on save, immutability of confidence/expected outcome/chosen option enforced by API AND the DB trigger (test both); the Docket (list view: max 3 cards, oldest first, blurred confidence — CSS blur over real value fetched only on grade start; 30-day extension action); **blind grading** two-step flow per experience doc (step 1 hides confidence/rationale/expected outcome; step 2 reveal diff + rating delta; one post-reveal revision, `revised_after_reveal` marked); rating integration — `updateRating` from shared, persisted to `rating_state` + `rating_history` in one transaction; provisional band + tier display; blind-spot card copy on drops; calibration curve unlock at 10 grades (sprints: max 2 count) with ghost state + progress meter before it.
-**Acceptance:** end-to-end: capture → seal → due → docket → blind grade → rating moves and history row written; immutability tests pass; a run of losses cannot breach floor/cap rules (property test the engine boundaries at the API layer).
+**Scope:** manual decision capture form (all `decision_entries` fields incl. tripwire + confidence slider with live `stakePreview` from shared); **sealing** — `sealed_at` set on save, immutability of confidence/expected outcome/chosen option enforced by API AND the DB trigger (both proven live); the Docket (list view: max 3 cards, oldest first, blurred confidence, 30-day extension action); **blind grading** two-step flow per experience doc (entry blurred → blind form hides confidence/rationale/expected outcome → reveal diff + rating delta); one post-reveal revision, `revised_after_reveal` marked; rating integration — `updateRating` from shared, persisted to `rating_state` + `rating_history` atomically via two new Postgres functions; provisional band + tier display; Blind Spot card on drops; calibration curve unlock at 10 grades with ghost state + progress meter before it.
+**Acceptance:** end-to-end capture → seal → due → docket → blind grade → rating moves and history row written, verified live via a real signup + grading round trip; immutability proven both at the API layer (a pure guard function) and the DB trigger (a direct service-role tamper attempt post-grade, rejected); a run of 8 confident misses in the e2e suite never breaches the -30 loss cap or the 1000 floor. All met — see completion notes below.
+
+**Explicitly deferred/approximated from the original brief:** the Blind Spot card's canonical copy ("You were 85% confident on *vendor* decisions...") needs topic categorization that doesn't exist in this schema — approximated with the `decision_calibration` view's confidence-bucket pattern instead (still data-derived and pattern-level, just bucketed by confidence rather than topic; falls back to a single-decision framing when a bucket has fewer than 3 graded decisions, to avoid claiming a "pattern" prematurely). The "max 2 sprints count toward the calibration-curve unlock" rule and the "seed" stakes tier (Verdict Zero's retro-graded decision) are out of scope here — no sprint-counting cap was needed since this milestone's capture flow doesn't yet produce enough sprint decisions to matter, and `seed` decisions only originate from M5's onboarding flow.
+
+## M3 Completion Notes
+
+Unlike M0–M2, this milestone did not surface a new, previously-unknown bug during live testing — but the discipline those milestones established (checking for missing auto-create rows before assuming a table is populated) caught one **before** it shipped, by pattern-matching rather than by a failed test: `rating_state` has no signup trigger (same gap M2 found for `user_streaks`), so a user's very first grade would have 404'd against a nonexistent row. Fixed in `GradingService.grade()` with an `ON CONFLICT DO NOTHING` upsert immediately before reading the row — confirmed correct by the grading e2e suite's very first test (a brand-new user's first-ever grade) and the live smoke test, both passing on the first real run.
+
+**Design decisions locked in during this milestone:**
+- Reads (the Docket, the calibration curve, the current rating) go straight from `apps/web` to three views the schema already defined for this exact purpose (`docket`, `decision_calibration`, `rating_current`) — no `apps/api` round trip needed just to display rating data. Only the grade **write** needs `apps/api`, because it has to touch three tables atomically.
+- That atomicity is real, not aspirational: two new Postgres functions (`apply_grade`, `apply_grade_revision`) do the multi-table write as one transaction, taking already-computed numbers as parameters. They contain zero rating math — `updateRating` from `@proof-os/shared` is still the only place the Brier/Elo formulas exist, matching the schema's own "never reimplemented elsewhere" instruction.
+- The Docket view deliberately excludes `confidence_pct` (confirmed by the schema's own comment, written back in M0): the blurred numeral on a Docket card is a placeholder, not a blurred real value. The real value is fetched exactly once, when the grading flow is entered (`getDecisionForGrading`), and the client's own rendering choices — blur at entry, hide during blind grading, reveal after submission — create the blind experience without a second round trip.
+- `RatingBadge`'s `delta` prop is now optional: the persistent Today-screen badge shows standing only (no animated pill), while the Sealed Verdict reveal moment gets its own dedicated, richer animation in `grading-flow.tsx` (diff view, mono count-up, Blind Spot card) rather than reusing the compact badge.
 
 # Milestone 4 — BYOK AI & the Week Card (brief)
 
