@@ -312,6 +312,11 @@ CREATE TABLE checklist_run_items (
 
 CREATE INDEX idx_checklist_run_items_run ON checklist_run_items(checklist_run_id);
 CREATE INDEX idx_checklist_run_items_item ON checklist_run_items(checklist_item_id);
+-- One row per item per run (found missing while building Milestone 2's run-toggle
+-- logic, which needs a safe upsert target). Also the correct integrity rule: a
+-- checkbox's state for a given run is singular, never duplicated.
+CREATE UNIQUE INDEX uq_checklist_run_items_run_item
+  ON checklist_run_items(checklist_run_id, checklist_item_id);
 
 
 -- ============================================================================
