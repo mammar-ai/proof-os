@@ -953,7 +953,7 @@ export class AppModule {}
 ```ts
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest'; // default import -- `import * as request` fails at runtime with "request is not a function"
 import * as jwt from 'jsonwebtoken';
 import { AppModule } from '../src/app.module';
 
