@@ -55,7 +55,7 @@ proof-os/
 
 - [x] **M0 — Foundation** (fully detailed below): workspace, domain engines (TDD), schema applied, app scaffolds, CI
 - [x] **M1 — Auth & Accounts**: Supabase auth, user settings, RLS verified by tests
-- [ ] **M2 — Evidence Logging**: checklists/habits/metrics CRUD, the Ring + streak persistence, template library
+- [x] **M2 — Evidence Logging**: checklists/habits/metrics CRUD, the Ring + streak persistence, template library
 - [ ] **M3 — Decision Journal & Judgment Rating**: capture, sealing, the Docket, blind grading, rating integration
 - [ ] **M4 — BYOK AI**: provider configs + key crypto, adapter, three AI flows, Week Card
 - [ ] **M5 — Onboarding & Moments**: Verdict Zero flow, ghost states, Receipts rules engine
@@ -762,15 +762,33 @@ M1 is fully built and committed to `main`. 39 automated tests passing across the
 
 **Architecture decision for M2+ to follow:** owner-CRUD tables (habits, checklists, metrics, decisions in M2/M3) should be written directly by `apps/web` via a user-scoped Supabase client (Server Actions), the same pattern `user_settings` uses here — not proxied through `apps/api`. `apps/api` is reserved for owner-READ system-computed tables (Ring, Judgment Rating, Receipts) where business logic must run server-side with the service-role key. The `SupabaseAuthGuard` built here is that pattern's entry point for M2's Ring computation and M3's rating engine.
 
-# Milestone 2 — Evidence Logging & the Ring (brief)
+# Milestone 2 — Evidence Logging & the Ring — complete
 
-**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m2-evidence-ring.md`
+**Detailed plan:** `docs/superpowers/plans/2026-07-06-m2-evidence-ring.md`
 
-- [ ] **Step 0: Author the detailed plan.**
-- [ ] Execute it.
+- [x] **Step 0: Author the detailed plan.**
+- [x] Execute it.
 
-**Scope:** CRUD APIs + minimal calm UI for checklists (+items, one killer item enforced per checklist), daily checklist runs (`checklist_runs`/`checklist_run_items`, offline-tolerant client cache for the run screen), habits + logs, metrics + entries. Template library: "start from template" using the seeded `checklist_templates`. **The Ring:** server endpoint `GET /ring/today` computing qualification from the day's events in the user's timezone; streak persistence using `computeStreak` from `@proof-os/shared` (never reimplement); freeze earn hooks (weekly review +1, on-due-date grade +1 — wire the weekly-review one in M4 when reviews exist; grade hook in M3); milestone cards at 7/30/100/365, understated per the experience doc.
-**Acceptance:** a user can build a checklist from a template, run it, log habits/metrics, and watch the Ring close; streak survives a declared rest day; all engines covered by the shared package's tests plus API integration tests.
+**Scope:** CRUD APIs + minimal calm UI for checklists (+items, one killer item enforced per checklist), daily checklist runs (`checklist_runs`/`checklist_run_items`), habits + logs, metrics + entries. Template library: "start from template" using the seeded `checklist_templates`. **The Ring:** server endpoint `GET /ring/today` computing qualification from the day's events in the user's timezone; streak persistence using `computeStreak` from `@proof-os/shared` (never reimplemented).
+**Acceptance:** a user can build a checklist from a template, run it, log habits/metrics, and watch the Ring close; streak survives a declared rest day; all engines covered by the shared package's tests plus API integration tests. All met — see completion notes below.
+
+**Explicitly deferred from the original brief:** freeze earn hooks (weekly review +1 — no reviews exist until M4; on-due-date grade +1 — no grading exists until M3), 7/30/100/365 milestone cards (presentation polish on top of `RingToday.current`, no acceptance criterion depends on it), offline-tolerant client cache for the run screen (the run screen already works against live data on every toggle; an offline cache is a distinct enhancement, not needed for M2's acceptance bar). Checklist items are also not editable after creation in this milestone — archive and recreate if they need to change.
+
+## M2 Completion Notes
+
+Three real, previously-latent bugs were found and fixed while building this milestone — all found by testing against the live local Supabase instance, not by trusting assumptions, continuing the discipline M0/M1 established:
+
+1. **`SupabaseAuthGuard` never actually worked against a real Supabase-issued token.** It verified JWTs locally via `jsonwebtoken.verify(token, SUPABASE_JWT_SECRET)` — correct only for shared-secret HS256 tokens. This local Supabase instance issues per-project **asymmetric ES256** JWTs, so every real, live-issued token was silently rejected as "invalid or expired." This went unnoticed since M1 because the only test exercising the guard (`users.e2e-spec.ts`) fabricated its own HS256 token instead of using a real one from a real sign-in. Fixed by delegating verification to Supabase itself (`supabase.auth.getUser(token)`), matching the pattern `apps/web`'s `proxy.ts` already uses. **Any code relying on `SupabaseAuthGuard` before this fix was never actually proven to work with a real browser session.**
+2. **`@proof-os/shared` being pure ESM broke cross-package consumption from `apps/api` (CommonJS) in two different ways.** A static `import` transpiled to `require()` and threw `ERR_REQUIRE_ESM` at runtime on Node versions without `require(esm)` enabled (CI runs Node 20). Switching to a dynamic `import()` sidestepped that, but broke a *different* way under Jest: Jest executes compiled test modules inside a sandboxed `vm.Script`, and a real dynamic `import()` of ESM inside that sandbox throws `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG` without `--experimental-vm-modules`. The actual fix was structural, not another import workaround: `packages/shared` now builds as CommonJS (dropped `"type": "module"`, overrode `module`/`moduleResolution` to `commonjs`/`node` in its `tsconfig.json`) since nothing in this monorepo needs it to be ESM. **Any future package added to `packages/*` should default to CommonJS output unless there's a specific, deliberate reason for ESM.**
+3. **Two GRANT gaps, same root cause as M1's, on tables M1 never anticipated `service_role` touching.** M1's GRANT migration covered "`authenticated` gets CRUD on owner-CRUD tables" and "`service_role` gets CRUD on owner-READ tables," but never anticipated `service_role` needing to read or write a client-owned (owner-CRUD) table at all. M2 introduces two real needs for that: the Ring endpoint reads `users.timezone`/`created_at` and `user_settings.rest_days`, and e2e tests need to seed/backdate rows across `checklists`/`habits`/etc. directly via the service-role admin client (the same convention already used against `user_streaks`/`streak_freezes`). Fixed via `supabase/migrations/0005_grant_service_role_owner_crud_tables.sql`, granting `service_role` full CRUD on every owner-CRUD table. **Any new backend (`apps/api`) code path that reads or writes a client-owned table needs to check this grant exists first.**
+
+Also fixed, a real (if smaller) schema gap found while designing the run-toggle logic: `checklist_run_items` had no unique constraint on `(checklist_run_id, checklist_item_id)`, so there was no safe `upsert` target. Fixed via `supabase/migrations/0004_checklist_run_items_unique.sql`.
+
+**Design decisions locked in during this milestone, load-bearing for anyone touching the Ring or cross-app calls next:**
+- `apps/api` is now fixed on port **3001** (`PORT=3001` in its `.env`); `apps/web` stays on 3000. `apps/web` reads `API_URL=http://localhost:3001` (server-only, no `NEXT_PUBLIC_` prefix — the browser never calls `apps/api` directly, only `apps/web`'s Server Components/Actions do, so no CORS is needed anywhere in this milestone).
+- The Ring's `user_streaks.last_qualifying_date` tracks the last *finalized* day, and finalization deliberately **excludes today**: on each call, only days strictly before today get folded into persisted `current_length`/`longest_length`/`streak_freezes.consumed_on`; today's own qualification is checked live and added to the persisted current *for display only*. This is what makes the Ring visually close the instant a real act is logged, without ever prematurely breaking the streak or burning a freeze mid-day.
+- A gap longer than 370 days between Ring calls is treated as an unrecoverable break (`current_length` resets to 0, `longest_length` preserved) rather than walked day-by-day, as a performance/sanity bound.
+- End-to-end data path verified live (real signup → template checklist → item-by-item run completion → habit log → metric entry → `GET /ring/today` reporting `current: 1, todayQualified: true`) via a throwaway script, since driving the actual Next.js Server Actions requires a real browser session cookie (same PKCE limitation already documented for M1's login flow — this remains the one thing that needs an actual browser click-through, not scriptable).
 
 # Milestone 3 — Decision Journal & Judgment Rating (brief)
 

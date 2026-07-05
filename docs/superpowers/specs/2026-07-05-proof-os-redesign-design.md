@@ -1,7 +1,7 @@
 # Proof OS Redesign — Design Spec
 
 **Date:** 2026-07-05
-**Status:** Approved — build in progress. Milestones 0 (Foundation) and 1 (Auth & Accounts) are complete; see `CLAUDE.md` / `AGENTS.md` for current progress and `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` for the full tracker and completion notes. The visual system in §3.3/design language has been superseded by a richer "WOW-factor" direction — see the amendment at the top of `proof-os-experience-design.md`; everything else here still governs.
+**Status:** Approved — build in progress. Milestones 0 (Foundation), 1 (Auth & Accounts), and 2 (Evidence Logging & the Ring) are complete; see `CLAUDE.md` / `AGENTS.md` for current progress and `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` for the full tracker and completion notes. The visual system in §3.3/design language has been superseded by a richer "WOW-factor" direction — see the amendment at the top of `proof-os-experience-design.md`; everything else here still governs.
 **Supersedes:** `proof-os-prd-technical-spec.md`, `proof-os-schema.sql` (both archived)
 
 ---
