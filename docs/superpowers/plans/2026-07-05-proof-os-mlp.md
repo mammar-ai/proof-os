@@ -1,0 +1,785 @@
+# Proof OS MLP Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build the Proof OS Minimum Lovable Product — evidence-based self-improvement with a minimal reward core (the Ring, the Docket, Judgment Rating), five expressive moments, and BYOK multi-provider AI — per `docs/superpowers/specs/2026-07-05-proof-os-redesign-design.md`.
+
+**Architecture:** pnpm monorepo — NestJS API (`apps/api`) + Next.js web app (`apps/web`) + shared pure-TypeScript domain engines (`packages/shared`) — on Supabase Postgres (schema in `proof-os-schema.sql`, RLS enforced). All reward math (rating, streak) lives in `packages/shared` as pure, exhaustively-tested functions; the API orchestrates persistence; the web app renders the calm UI defined in `proof-os-experience-design.md`. AI calls go through a provider adapter (`proof-os-ai-architecture.md`) using each user's own encrypted key.
+
+**Tech Stack:** TypeScript, pnpm workspaces, NestJS 10, Next.js 14+ (App Router), Supabase (Postgres + Auth), Vitest (packages), Jest (api), zod, date-fns + date-fns-tz.
+
+---
+
+## How to Continue (read this first, agent)
+
+1. Read `CLAUDE.md` at repo root, then the spec, then this plan.
+2. Find the **first unchecked checkbox** below. That is your next action. Check boxes as you complete steps and commit the plan file update together with the work.
+3. Milestone 0 is fully detailed here. **Milestones 1–6 each begin with a "Step 0: author the detailed plan"** task — use the superpowers:writing-plans skill to expand the milestone brief into its own plan file at the stated path, then execute it. Each milestone must end with working, tested software.
+4. Product laws you may never violate are in `proof-os-experience-design.md` §Integrity Constitution. The design spec wins every conflict.
+
+## Target Repo Structure
+
+```
+proof-os/
+├── CLAUDE.md                        # agent orientation (exists)
+├── proof-os-prd.md                  # product requirements (exists)
+├── proof-os-experience-design.md    # UX/brand/moments (exists)
+├── proof-os-ai-architecture.md      # BYOK AI design (exists)
+├── proof-os-schema.sql              # canonical schema (exists)
+├── docs/superpowers/{specs,plans}/  # this plan + spec (exists)
+├── archive/                         # superseded originals (exists)
+├── package.json                     # pnpm workspace root
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── supabase/
+│   ├── config.toml
+│   └── migrations/0001_init.sql     # copied from proof-os-schema.sql
+├── packages/shared/                 # pure domain logic, zero I/O
+│   ├── src/rating/{constants,engine}.ts
+│   ├── src/streak/engine.ts
+│   ├── src/index.ts
+│   └── test/{rating,streak}.test.ts
+├── apps/api/                        # NestJS
+│   └── src/modules/{auth,checklists,habits,metrics,decisions,rating,ring,ai,notifications}/
+└── apps/web/                        # Next.js
+    └── src/{app,components,lib}/
+```
+
+## Milestone Tracker
+
+- [ ] **M0 — Foundation** (fully detailed below): workspace, domain engines (TDD), schema applied, app scaffolds, CI
+- [ ] **M1 — Auth & Accounts**: Supabase auth, user settings, RLS verified by tests
+- [ ] **M2 — Evidence Logging**: checklists/habits/metrics CRUD, the Ring + streak persistence, template library
+- [ ] **M3 — Decision Journal & Judgment Rating**: capture, sealing, the Docket, blind grading, rating integration
+- [ ] **M4 — BYOK AI**: provider configs + key crypto, adapter, three AI flows, Week Card
+- [ ] **M5 — Onboarding & Moments**: Verdict Zero flow, ghost states, Receipts rules engine
+- [ ] **M6 — Notifications & Trust**: outbox worker, Verdict Drops, comeback protocol, export/delete
+
+---
+
+# Milestone 0 — Foundation
+
+### Task 1: Workspace scaffold
+
+**Files:**
+- Create: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.gitignore`, `.nvmrc`
+
+- [ ] **Step 1: Create root files**
+
+`package.json`:
+
+```json
+{
+  "name": "proof-os",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint"
+  },
+  "packageManager": "pnpm@9.0.0"
+}
+```
+
+`pnpm-workspace.yaml`:
+
+```yaml
+packages:
+  - "packages/*"
+  - "apps/*"
+```
+
+`tsconfig.base.json`:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "sourceMap": true
+  }
+}
+```
+
+`.gitignore`:
+
+```gitignore
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+coverage/
+```
+
+`.nvmrc`:
+
+```text
+20
+```
+
+- [ ] **Step 2: Verify install**
+
+Run: `pnpm install`
+Expected: completes without error (no packages yet, creates lockfile).
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add -A && git commit -m "chore: pnpm workspace scaffold"
+```
+
+### Task 2: packages/shared scaffold
+
+**Files:**
+- Create: `packages/shared/package.json`, `packages/shared/tsconfig.json`, `packages/shared/vitest.config.ts`, `packages/shared/src/index.ts`
+
+- [ ] **Step 1: Create package files**
+
+`packages/shared/package.json`:
+
+```json
+{
+  "name": "@proof-os/shared",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  },
+  "dependencies": {
+    "date-fns": "^3.6.0"
+  }
+}
+```
+
+`packages/shared/tsconfig.json`:
+
+```json
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "outDir": "dist", "rootDir": "src" },
+  "include": ["src"]
+}
+```
+
+`packages/shared/vitest.config.ts`:
+
+```ts
+import { defineConfig } from "vitest/config";
+export default defineConfig({ test: { include: ["test/**/*.test.ts"] } });
+```
+
+`packages/shared/src/index.ts`:
+
+```ts
+export * from "./rating/constants.js";
+export * from "./rating/engine.js";
+export * from "./streak/engine.js";
+```
+
+(The two engine modules don't exist yet — created in Tasks 3–4. `pnpm build` will fail until then; that's expected.)
+
+- [ ] **Step 2: Install**
+
+Run: `pnpm install`
+Expected: vitest + typescript resolved.
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add packages/shared pnpm-lock.yaml && git commit -m "chore: shared domain package scaffold"
+```
+
+### Task 3: Judgment Rating engine (TDD)
+
+The rating math is defined in the spec §3.1 N3 and `proof-os-experience-design.md`. It is a pure function — no I/O, no dates.
+
+**Files:**
+- Create: `packages/shared/src/rating/constants.ts`, `packages/shared/src/rating/engine.ts`
+- Test: `packages/shared/test/rating.test.ts`
+
+- [ ] **Step 1: Write the failing tests**
+
+`packages/shared/test/rating.test.ts`:
+
+```ts
+import { describe, it, expect } from "vitest";
+import {
+  brier, expectedScore, updateRating, tierFor, stakePreview,
+  RATING_START,
+} from "../src/index.js";
+
+describe("brier", () => {
+  it("scores a confident hit near zero", () => {
+    expect(brier(85, 1)).toBeCloseTo(0.0225, 6);
+  });
+  it("scores a confident miss high", () => {
+    expect(brier(85, 0)).toBeCloseTo(0.7225, 6);
+  });
+  it("scores a partial outcome", () => {
+    expect(brier(70, 0.5)).toBeCloseTo(0.04, 6);
+  });
+});
+
+describe("expectedScore", () => {
+  it("is 0 at the 1200 anchor", () => {
+    expect(expectedScore(1200)).toBeCloseTo(0, 6);
+  });
+  it("clamps high ratings to 0.85", () => {
+    expect(expectedScore(3000)).toBe(0.85);
+  });
+  it("clamps low ratings to -0.2", () => {
+    expect(expectedScore(200)).toBe(-0.2);
+  });
+});
+
+describe("updateRating", () => {
+  it("rewards a calibrated confident hit (provisional K=40)", () => {
+    const r = updateRating({ rating: RATING_START, gradedCount: 0, confidence: 85, outcome: 1, kind: "standard" });
+    expect(r.delta).toBeCloseTo(38.2, 1); // 40 * (0.955 - 0)
+    expect(r.k).toBe(40);
+  });
+  it("penalizes a confident miss less than the gain of a hit (proper scoring)", () => {
+    const r = updateRating({ rating: RATING_START, gradedCount: 0, confidence: 85, outcome: 0, kind: "standard" });
+    expect(r.delta).toBeCloseTo(-17.8, 1); // 40 * (-0.445 - 0)
+  });
+  it("drops to standard K=16 after 10 grades", () => {
+    const r = updateRating({ rating: RATING_START, gradedCount: 10, confidence: 85, outcome: 1, kind: "standard" });
+    expect(r.k).toBe(16);
+    expect(r.delta).toBeCloseTo(15.28, 2);
+  });
+  it("caps any single loss at -30", () => {
+    const r = updateRating({ rating: RATING_START, gradedCount: 0, confidence: 99, outcome: 0, kind: "standard" });
+    expect(r.delta).toBe(-30); // raw would be ~-38.4
+  });
+  it("floors at 1000 during the first 20 grades", () => {
+    const r = updateRating({ rating: 1005, gradedCount: 5, confidence: 90, outcome: 0, kind: "standard" });
+    expect(r.newRating).toBe(1000);
+  });
+  it("does not floor after 20 grades", () => {
+    const r = updateRating({ rating: 1005, gradedCount: 25, confidence: 90, outcome: 0, kind: "standard" });
+    expect(r.newRating).toBeLessThan(1000);
+  });
+  it("weights seed decisions at 25%", () => {
+    const r = updateRating({ rating: RATING_START, gradedCount: 0, confidence: 85, outcome: 1, kind: "seed" });
+    expect(r.delta).toBeCloseTo(38.2 * 0.25, 2);
+  });
+  it("weights sprint decisions at 50%", () => {
+    const r = updateRating({ rating: RATING_START, gradedCount: 0, confidence: 85, outcome: 1, kind: "sprint" });
+    expect(r.delta).toBeCloseTo(38.2 * 0.5, 2);
+  });
+  it("hedging at 50% earns almost nothing on a hit", () => {
+    const r = updateRating({ rating: RATING_START, gradedCount: 0, confidence: 50, outcome: 1, kind: "standard" });
+    expect(r.delta).toBeCloseTo(20, 0); // s = 0.5; honesty at true belief beats this over time at higher ratings
+  });
+});
+
+describe("tierFor", () => {
+  it.each([
+    [1100, "Calibrating"], [1200, "Sound"], [1400, "Sharp"],
+    [1600, "Shrewd"], [1800, "Master Operator"], [2000, "Oracle"],
+  ])("maps %i to %s", (rating, tier) => {
+    expect(tierFor(rating)).toBe(tier);
+  });
+});
+
+describe("stakePreview", () => {
+  it("shows asymmetric stakes for high confidence", () => {
+    const p = stakePreview({ rating: 1400, gradedCount: 30, confidence: 85, kind: "standard" });
+    expect(p.ifHit).toBeGreaterThan(0);
+    expect(p.ifMiss).toBeLessThan(0);
+    expect(Math.abs(p.ifMiss)).toBeGreaterThan(Math.abs(p.ifHit)); // at above-par ratings, misses cost more
+  });
+});
+```
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `pnpm --filter @proof-os/shared test`
+Expected: FAIL — modules `src/rating/constants.ts` / `src/rating/engine.ts` not found.
+
+- [ ] **Step 3: Implement**
+
+`packages/shared/src/rating/constants.ts`:
+
+```ts
+export const RATING_START = 1200;
+export const K_PROVISIONAL = 40;
+export const K_STANDARD = 16;
+export const PROVISIONAL_GRADES = 10; // grades before K drops
+export const FLOOR_GRADES = 20;       // grades during which the floor applies
+export const RATING_FLOOR = 1000;
+export const MAX_SINGLE_LOSS = 30;
+export const SEED_WEIGHT = 0.25;      // retro-graded onboarding decisions
+export const SPRINT_WEIGHT = 0.5;     // review gap < 7 days
+```
+
+`packages/shared/src/rating/engine.ts`:
+
+```ts
+import {
+  K_PROVISIONAL, K_STANDARD, PROVISIONAL_GRADES, FLOOR_GRADES,
+  RATING_FLOOR, MAX_SINGLE_LOSS, SEED_WEIGHT, SPRINT_WEIGHT,
+} from "./constants.js";
+
+export type OutcomeScore = 0 | 0.5 | 1;
+export type DecisionKind = "standard" | "seed" | "sprint";
+export type Tier =
+  | "Calibrating" | "Sound" | "Sharp" | "Shrewd" | "Master Operator" | "Oracle";
+
+/** Brier score of a confidence (0-100) against an outcome. Lower is better. */
+export function brier(confidence: number, outcome: OutcomeScore): number {
+  const c = confidence / 100;
+  return (c - outcome) ** 2;
+}
+
+/** Par score for a rating: logistic anchored at 1200, clamped to [-0.2, 0.85]. */
+export function expectedScore(rating: number): number {
+  const e = 2 / (1 + Math.exp(-(rating - 1200) / 350)) - 1;
+  return Math.min(0.85, Math.max(-0.2, e));
+}
+
+export function kFactor(gradedCount: number): number {
+  return gradedCount < PROVISIONAL_GRADES ? K_PROVISIONAL : K_STANDARD;
+}
+
+function weightFor(kind: DecisionKind): number {
+  if (kind === "seed") return SEED_WEIGHT;
+  if (kind === "sprint") return SPRINT_WEIGHT;
+  return 1;
+}
+
+export interface RatingUpdateInput {
+  rating: number;
+  gradedCount: number; // grades completed BEFORE this one
+  confidence: number;  // 0-100, locked at seal time
+  outcome: OutcomeScore;
+  kind: DecisionKind;
+}
+
+export interface RatingUpdate {
+  newRating: number;
+  delta: number;
+  brier: number;
+  k: number;
+}
+
+export function updateRating(input: RatingUpdateInput): RatingUpdate {
+  const b = brier(input.confidence, input.outcome);
+  const s = 1 - 2 * b;
+  const e = expectedScore(input.rating);
+  const k = kFactor(input.gradedCount);
+  const raw = k * (s - e) * weightFor(input.kind);
+  const capped = Math.max(raw, -MAX_SINGLE_LOSS);
+  let newRating = input.rating + capped;
+  if (input.gradedCount < FLOOR_GRADES && newRating < RATING_FLOOR) {
+    newRating = RATING_FLOOR;
+  }
+  return { newRating, delta: newRating - input.rating, brier: b, k };
+}
+
+export function tierFor(rating: number): Tier {
+  if (rating >= 2000) return "Oracle";
+  if (rating >= 1800) return "Master Operator";
+  if (rating >= 1600) return "Shrewd";
+  if (rating >= 1400) return "Sharp";
+  if (rating >= 1200) return "Sound";
+  return "Calibrating";
+}
+
+/** Live stake preview for the capture slider: "At 85%: right +9 / wrong -24". */
+export function stakePreview(
+  p: Omit<RatingUpdateInput, "outcome">,
+): { ifHit: number; ifMiss: number } {
+  return {
+    ifHit: updateRating({ ...p, outcome: 1 }).delta,
+    ifMiss: updateRating({ ...p, outcome: 0 }).delta,
+  };
+}
+```
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `pnpm --filter @proof-os/shared test`
+Expected: PASS (all rating tests green).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/shared && git commit -m "feat(shared): Judgment Rating engine (Brier-anchored Elo)"
+```
+
+### Task 4: Streak engine (TDD)
+
+Pure function over day records already resolved to the **user's timezone** by the caller. Encodes: qualifying days, Operating Schedule rest days, earned-freeze consumption.
+
+**Files:**
+- Create: `packages/shared/src/streak/engine.ts`
+- Test: `packages/shared/test/streak.test.ts`
+
+- [ ] **Step 1: Write the failing tests**
+
+`packages/shared/test/streak.test.ts`:
+
+```ts
+import { describe, it, expect } from "vitest";
+import { computeStreak } from "../src/index.js";
+
+const d = (date: string, qualified: boolean) => ({ date, qualified });
+
+describe("computeStreak", () => {
+  it("counts consecutive qualifying days", () => {
+    const r = computeStreak(
+      [d("2026-07-01", true), d("2026-07-02", true), d("2026-07-03", true)],
+      { restDays: [] }, 0,
+    );
+    expect(r.current).toBe(3);
+    expect(r.longest).toBe(3);
+    expect(r.brokenOn).toBeNull();
+  });
+
+  it("preserves (without incrementing) across declared rest days", () => {
+    // 2026-07-04 is a Saturday (ISO weekday 6)
+    const r = computeStreak(
+      [d("2026-07-03", true), d("2026-07-04", false), d("2026-07-05", true)],
+      { restDays: [6] }, 0,
+    );
+    expect(r.current).toBe(2);
+    expect(r.brokenOn).toBeNull();
+  });
+
+  it("consumes a freeze on a missed day", () => {
+    const r = computeStreak(
+      [d("2026-07-01", true), d("2026-07-02", false), d("2026-07-03", true)],
+      { restDays: [] }, 1,
+    );
+    expect(r.current).toBe(2);
+    expect(r.freezesConsumed).toEqual(["2026-07-02"]);
+    expect(r.brokenOn).toBeNull();
+  });
+
+  it("breaks when no freeze is available", () => {
+    const r = computeStreak(
+      [d("2026-07-01", true), d("2026-07-02", false), d("2026-07-03", true)],
+      { restDays: [] }, 0,
+    );
+    expect(r.current).toBe(1);
+    expect(r.longest).toBe(1);
+    expect(r.brokenOn).toBe("2026-07-02");
+  });
+
+  it("tracks longest across a break", () => {
+    const r = computeStreak(
+      [d("2026-07-01", true), d("2026-07-02", true), d("2026-07-03", true),
+       d("2026-07-04", false), d("2026-07-05", true)],
+      { restDays: [] }, 0,
+    );
+    expect(r.longest).toBe(3);
+    expect(r.current).toBe(1);
+  });
+});
+```
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `pnpm --filter @proof-os/shared test`
+Expected: FAIL — `computeStreak` not exported.
+
+- [ ] **Step 3: Implement**
+
+`packages/shared/src/streak/engine.ts`:
+
+```ts
+import { getISODay, parseISO } from "date-fns";
+
+export interface DayRecord {
+  /** YYYY-MM-DD, resolved in the USER'S timezone by the caller — never server time. */
+  date: string;
+  /** true if any real act happened: checklist run, habit log, metric entry, decision, grade. */
+  qualified: boolean;
+}
+
+export interface StreakSettings {
+  /** Operating Schedule: ISO weekday numbers (1=Mon..7=Sun), max 2, that never break the streak. */
+  restDays: number[];
+}
+
+export interface StreakResult {
+  current: number;
+  longest: number;
+  /** Dates covered by consumed freezes, in order of consumption (oldest first). */
+  freezesConsumed: string[];
+  /** Most recent date the streak broke, or null. */
+  brokenOn: string | null;
+}
+
+export function computeStreak(
+  days: DayRecord[],
+  settings: StreakSettings,
+  freezesAvailable: number,
+): StreakResult {
+  let current = 0;
+  let longest = 0;
+  let freezes = freezesAvailable;
+  const freezesConsumed: string[] = [];
+  let brokenOn: string | null = null;
+
+  for (const day of days) {
+    if (day.qualified) {
+      current += 1;
+    } else if (settings.restDays.includes(getISODay(parseISO(day.date)))) {
+      // rest day: streak preserved, not incremented
+    } else if (freezes > 0) {
+      freezes -= 1;
+      freezesConsumed.push(day.date); // freeze: preserved, not incremented
+    } else {
+      brokenOn = day.date;
+      current = 0;
+    }
+    longest = Math.max(longest, current);
+  }
+  return { current, longest, freezesConsumed, brokenOn };
+}
+```
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `pnpm --filter @proof-os/shared test`
+Expected: PASS. Also run `pnpm --filter @proof-os/shared build` — expected: compiles clean.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/shared && git commit -m "feat(shared): streak engine (rest days + earned freezes)"
+```
+
+### Task 5: Apply the schema to Supabase
+
+**Files:**
+- Create: `supabase/migrations/0001_init.sql` (copy of `proof-os-schema.sql`), `supabase/config.toml` (generated), `.env.example`
+
+- [ ] **Step 1: Initialize Supabase locally**
+
+Run: `supabase init` (requires the Supabase CLI; install per docs if missing: `npm i -g supabase`)
+Expected: creates `supabase/config.toml`.
+
+- [ ] **Step 2: Create the migration**
+
+Copy the canonical schema: `cp proof-os-schema.sql supabase/migrations/0001_init.sql`
+(`proof-os-schema.sql` at repo root stays the human-readable canonical copy; migrations are the applied history. Future schema changes = new migration files AND an update to the root file.)
+
+- [ ] **Step 3: Run it**
+
+Run: `supabase start && supabase db reset`
+Expected: migration applies with zero errors.
+
+- [ ] **Step 4: Verify tables and RLS**
+
+Run: `supabase db diff` (expected: no drift) and
+`psql "$(supabase status -o json | jq -r '.DB_URL // .db_url')" -c "\dt public.*"`
+Expected: all tables from `proof-os-schema.sql` listed; spot-check `select relrowsecurity from pg_class where relname='decision_entries'` returns `t`.
+
+- [ ] **Step 5: Create `.env.example`**
+
+```dotenv
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+# 32-byte hex key for AES-256-GCM encryption of BYOK provider keys
+PROVIDER_KEY_ENCRYPTION_KEY=
+```
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add supabase .env.example && git commit -m "feat(db): initial Supabase migration from canonical schema"
+```
+
+### Task 6: NestJS API scaffold
+
+**Files:**
+- Create: `apps/api/` via Nest CLI, plus `apps/api/src/modules/health/health.controller.ts`
+
+- [ ] **Step 1: Scaffold**
+
+Run: `pnpm dlx @nestjs/cli new api --directory apps/api --package-manager pnpm --skip-git`
+Then set `"name": "@proof-os/api"` in `apps/api/package.json` and extend `tsconfig.base.json`.
+
+- [ ] **Step 2: Add health endpoint (test first)**
+
+`apps/api/src/modules/health/health.controller.spec.ts`:
+
+```ts
+import { HealthController } from "./health.controller";
+
+describe("HealthController", () => {
+  it("reports ok", () => {
+    expect(new HealthController().check()).toEqual({ status: "ok" });
+  });
+});
+```
+
+Run: `pnpm --filter @proof-os/api test` — expected FAIL (module missing). Then:
+
+`apps/api/src/modules/health/health.controller.ts`:
+
+```ts
+import { Controller, Get } from "@nestjs/common";
+
+@Controller("health")
+export class HealthController {
+  @Get()
+  check(): { status: "ok" } {
+    return { status: "ok" };
+  }
+}
+```
+
+Register in `app.module.ts` (`controllers: [HealthController]`). Run tests — expected PASS.
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add apps/api pnpm-lock.yaml && git commit -m "feat(api): NestJS scaffold with health endpoint"
+```
+
+### Task 7: Next.js web scaffold with design tokens
+
+**Files:**
+- Create: `apps/web/` via create-next-app; `apps/web/src/app/globals.css` tokens
+
+- [ ] **Step 1: Scaffold**
+
+Run: `pnpm dlx create-next-app@latest apps/web --ts --app --tailwind --eslint --src-dir --use-pnpm --no-import-alias`
+Set `"name": "@proof-os/web"`.
+
+- [ ] **Step 2: Encode the brand tokens**
+
+Take the exact palette, type stack, and motion durations from `proof-os-experience-design.md` §Brand system and define them as CSS custom properties in `globals.css` (light + dark), wire the two font families (UI + monospace numerals with `font-variant-numeric: tabular-nums`), and render a placeholder home page showing the three numbers as static markup (Ring 0, Docket 0, Judgment Rating "—") to prove tokens work.
+
+- [ ] **Step 3: Verify**
+
+Run: `pnpm --filter @proof-os/web build`
+Expected: builds clean. `pnpm --filter @proof-os/web dev` renders the token page.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add apps/web pnpm-lock.yaml && git commit -m "feat(web): Next.js scaffold with Proof brand tokens"
+```
+
+### Task 8: CI
+
+**Files:**
+- Create: `.github/workflows/ci.yml`
+
+- [ ] **Step 1: Create workflow**
+
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
+      - run: pnpm -r test
+```
+
+- [ ] **Step 2: Commit and verify**
+
+```bash
+git add .github && git commit -m "ci: build + test on push"
+```
+
+Expected: CI green on push (if a remote exists; otherwise verify `pnpm -r build && pnpm -r test` locally).
+
+---
+
+# Milestone 1 — Auth & Accounts (brief)
+
+**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m1-auth-accounts.md`
+
+- [ ] **Step 0: Author the detailed plan** with superpowers:writing-plans from this brief + the spec.
+- [ ] Execute it.
+
+**Scope:** Supabase Auth (email magic link) wired into `apps/web`; API guard validating the Supabase JWT (NestJS guard reading `Authorization: Bearer`); `users` row auto-created on first login (id = `auth.uid()`, timezone from browser); `user_settings` CRUD (timezone, Operating Schedule rest days max 2, verdict-drop slot, quiet hours). **RLS proof tests:** an integration test that user A cannot read user B's rows on every user-scoped table.
+**Acceptance:** login round-trip works locally; RLS test suite green; settings editable in a minimal settings screen.
+
+# Milestone 2 — Evidence Logging & the Ring (brief)
+
+**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m2-evidence-ring.md`
+
+- [ ] **Step 0: Author the detailed plan.**
+- [ ] Execute it.
+
+**Scope:** CRUD APIs + minimal calm UI for checklists (+items, one killer item enforced per checklist), daily checklist runs (`checklist_runs`/`checklist_run_items`, offline-tolerant client cache for the run screen), habits + logs, metrics + entries. Template library: "start from template" using the seeded `checklist_templates`. **The Ring:** server endpoint `GET /ring/today` computing qualification from the day's events in the user's timezone; streak persistence using `computeStreak` from `@proof-os/shared` (never reimplement); freeze earn hooks (weekly review +1, on-due-date grade +1 — wire the weekly-review one in M4 when reviews exist; grade hook in M3); milestone cards at 7/30/100/365, understated per the experience doc.
+**Acceptance:** a user can build a checklist from a template, run it, log habits/metrics, and watch the Ring close; streak survives a declared rest day; all engines covered by the shared package's tests plus API integration tests.
+
+# Milestone 3 — Decision Journal & Judgment Rating (brief)
+
+**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m3-decisions-rating.md`
+
+- [ ] **Step 0: Author the detailed plan.**
+- [ ] Execute it.
+
+**Scope:** manual decision capture form (all `decision_entries` fields incl. tripwire + confidence slider with live `stakePreview` from shared); **sealing** — `sealed_at` set on save, immutability of confidence/expected outcome/chosen option enforced by API AND the DB trigger (test both); the Docket (list view: max 3 cards, oldest first, blurred confidence — CSS blur over real value fetched only on grade start; 30-day extension action); **blind grading** two-step flow per experience doc (step 1 hides confidence/rationale/expected outcome; step 2 reveal diff + rating delta; one post-reveal revision, `revised_after_reveal` marked); rating integration — `updateRating` from shared, persisted to `rating_state` + `rating_history` in one transaction; provisional band + tier display; blind-spot card copy on drops; calibration curve unlock at 10 grades (sprints: max 2 count) with ghost state + progress meter before it.
+**Acceptance:** end-to-end: capture → seal → due → docket → blind grade → rating moves and history row written; immutability tests pass; a run of losses cannot breach floor/cap rules (property test the engine boundaries at the API layer).
+
+# Milestone 4 — BYOK AI & the Week Card (brief)
+
+**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m4-byok-ai.md`
+
+- [ ] **Step 0: Author the detailed plan.**
+- [ ] Execute it.
+
+**Scope:** per `proof-os-ai-architecture.md` — `ai_provider_configs` CRUD with AES-256-GCM encryption (key from `PROVIDER_KEY_ENCRYPTION_KEY`), verify-on-save test call, masked display; `LlmAdapter` interface + adapters (Anthropic, OpenAI, Google, OpenRouter/custom via OpenAI shape) with normalized `converse` (streaming) and `extract` (schema-constrained + zod post-validation + `RefusalError` handling); the three flows with manual fallbacks: AI decision capture (probe → structure → user confirms → seal), AI checklist drafting (confession → draft → must-edit-one → save), AI weekly review (interview → extraction → **Week Card** composition with ≥2-citation identity rule + hard-week variant → card wall). Weekly review completion earns +1 freeze.
+**Acceptance:** with a real key each flow completes on at least two providers; with no key every flow's form fallback works; transcripts persisted to `ai_review_sessions`; extraction failures degrade to the form with the draft preserved.
+
+# Milestone 5 — Onboarding & Moments (brief)
+
+**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m5-onboarding-moments.md`
+
+- [ ] **Step 0: Author the detailed plan.**
+- [ ] Execute it.
+
+**Scope:** the full Verdict Zero flow from the experience doc: Pick Your Proof (6 archetype cards + free text → `users.archetype`), Connect-your-AI (skippable, form fallbacks), retro seed decision (confidence captured BEFORE outcome; `is_seed`, 25% weight; rating born on screen), One Live Wire (wax-seal moment + 48-hour micro-decision so the first verdict lands day 2), checklist-from-confession, closing Receipt screen (every line deep-links to its artifact), progressive disclosure locks with honest reasons + unlock-all; ghost states for every empty screen (inventory in experience doc §8); Receipts rules engine (user-variance thresholds, ≤2/metric/month, evidence_refs mandatory, full-screen receipt moment).
+**Acceptance:** a fresh account reaches a non-empty dashboard with a live rating in under 10 minutes without an AI key; with a key, the AI variants run; every celebratory surface renders its receipt.
+
+# Milestone 6 — Notifications & Trust (brief)
+
+**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m6-notifications-trust.md`
+
+- [ ] **Step 0: Author the detailed plan.**
+- [ ] Execute it.
+
+**Scope:** `notification_outbox` worker (cron/queue; retries with backoff; delivery audit — billing-grade per PRD NFR); template whitelist exactly as listed in the experience doc (artifact-only — the non-null `artifact_id` column enforces it); 1-push/day budget with digest collapse; Verdict Drops at the user's slot (default Thu 18:00 local, max 2/week, quotes past-you verbatim); quiet hours; "why this?" metadata; Comeback Protocol (day-7 assets message, month-boundary email, then silence); Monthly Proof Report email (number-first subject, sparse-month variant); Integrity Constitution onboarding screen; one-click full export (JSON) + granular delete (single entry, whole account).
+**Acceptance:** notification integration tests prove the budget, whitelist, and quiet hours cannot be violated; export produces complete user data; deletes cascade correctly (verify against schema FKs).
+
+---
+
+## Self-Review Notes (author)
+
+- Spec coverage: M0–M6 map to spec §3 (three numbers: M2/M3; five moments: M3/M4/M5), §4 (tokens: M0 Task 7), §5 (M6), §6 (M4), §8 phasing (Phase-0 items all covered; Phase-1+ intentionally not planned yet).
+- The rating/streak engines carry complete code here because they are the product's load-bearing math; app-layer milestones are briefs by design (each gets its own full plan at execution time — this keeps every plan document within a context window, per the scope-check rule).
+- Type consistency: `updateRating`/`computeStreak`/`stakePreview`/`tierFor` signatures used in M2–M4 briefs match Task 3–4 definitions.
