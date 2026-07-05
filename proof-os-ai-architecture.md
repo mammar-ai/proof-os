@@ -1,6 +1,6 @@
 # Proof OS — AI Architecture (BYOK Multi-Provider)
 
-**Status:** Approved for build
+**Status:** Approved for build — not yet implemented (scoped as Milestone 4; Milestones 0-1 are done, see `CLAUDE.md` / `AGENTS.md` for current progress).
 **Companion documents:** `proof-os-prd.md` (scope, metrics, NFRs) · `proof-os-experience-design.md` (screen-level flows, copy, onboarding script) · `proof-os-schema.sql` (runnable schema; tables referenced below)
 **Stack:** NestJS backend · PostgreSQL via Supabase · Next.js frontend
 

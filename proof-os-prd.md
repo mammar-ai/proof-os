@@ -1,6 +1,6 @@
 # Proof OS — Product Requirements Document
 
-**Status:** Approved for build
+**Status:** Approved for build — Milestones 0 (Foundation) and 1 (Auth & Accounts) complete. Current progress and what's remaining: `CLAUDE.md` / `AGENTS.md`. Full tracker: `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`.
 **Version:** 1.0 (2026-07-05)
 **Companion documents:** `proof-os-experience-design.md` (reward core, screen flows, brand system, notifications, onboarding script) · `proof-os-ai-architecture.md` (BYOK setup, adapter layer, two-pass pattern, insight quality bar) · `proof-os-schema.sql` (runnable PostgreSQL/Supabase schema)
 

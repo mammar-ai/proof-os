@@ -1,7 +1,7 @@
 # Proof OS — Product Experience & Design System
 
 **Date:** 2026-07-05
-**Status:** Approved for build — **visual system superseded 2026-07-05, see amendment below**
+**Status:** Approved for build — **visual system superseded 2026-07-05, see amendment below**. Milestones 0-1 implemented against this doc; current progress in `CLAUDE.md` / `AGENTS.md`.
 **Companion documents:** `proof-os-prd.md` (scope, metrics, phasing) · `proof-os-ai-architecture.md` (BYOK provider setup, two-pass pattern, insight quality bar) · `proof-os-schema.sql` (tables, RLS, `evidence_refs`)
 
 > **Amendment (2026-07-05):** Sections 2 (Brand System) and 2.6 (motion reserved for exactly five moments) describe a calm, ledger-style, minimal-motion visual system. Following explicit product-owner direction ("focus on the WOW factor"), the actual `apps/web` build uses a richer, more expressive visual system instead: dark theme, a vivid teal-to-blue gradient accent, glass/blur cards, and spring-based motion on most state changes, not only the five moments. The living reference is `apps/web/src/app/globals.css` and its components (`Ring`, `WeekStrip`, `TaskList`, `RatingBadge`). **Everything else in this document still governs**: the three numbers' mechanics, the five moments' logic and copy, the Integrity Constitution, and the notification system are content/behavior rules, not visual style rules, and remain unchanged. Sections 2 and 2.6 specifically should be read as superseded, not deleted — they document the prior direction for reference.

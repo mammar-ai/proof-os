@@ -4,9 +4,9 @@
 
 **Goal:** Build the Proof OS Minimum Lovable Product — evidence-based self-improvement with a minimal reward core (the Ring, the Docket, Judgment Rating), five expressive moments, and BYOK multi-provider AI — per `docs/superpowers/specs/2026-07-05-proof-os-redesign-design.md`.
 
-**Architecture:** pnpm monorepo — NestJS API (`apps/api`) + Next.js web app (`apps/web`) + shared pure-TypeScript domain engines (`packages/shared`) — on Supabase Postgres (schema in `proof-os-schema.sql`, RLS enforced). All reward math (rating, streak) lives in `packages/shared` as pure, exhaustively-tested functions; the API orchestrates persistence; the web app renders the calm UI defined in `proof-os-experience-design.md`. AI calls go through a provider adapter (`proof-os-ai-architecture.md`) using each user's own encrypted key.
+**Architecture:** pnpm monorepo — NestJS API (`apps/api`) + Next.js web app (`apps/web`) + shared pure-TypeScript domain engines (`packages/shared`) — on Supabase Postgres (schema in `proof-os-schema.sql`, RLS + Data API grants enforced). All reward math (rating, streak) lives in `packages/shared` as pure, exhaustively-tested functions; owner-CRUD tables are written directly from `apps/web` via Server Actions (user-scoped Supabase client, RLS-enforced); owner-READ system-computed tables (Ring, Rating, Receipts) are written only by `apps/api` using the service-role key. The web app's actual visual system is the WOW-factor style built in `apps/web/src/app/globals.css` (rich motion, gradient accent, glass cards) — this supersedes the calm-ledger system originally specified in `proof-os-experience-design.md` §2/§2.6; see that doc's amendment. AI calls go through a provider adapter (`proof-os-ai-architecture.md`) using each user's own encrypted key — not yet implemented (M4).
 
-**Tech Stack:** TypeScript, pnpm workspaces, NestJS 10, Next.js 14+ (App Router), Supabase (Postgres + Auth), Vitest (packages), Jest (api), zod, date-fns + date-fns-tz.
+**Tech Stack:** TypeScript, pnpm workspaces, NestJS 11, Next.js 16 (App Router), React 19, Supabase (Postgres + Auth via `@supabase/ssr` + `@supabase/supabase-js`), Vitest (`packages/shared`, `apps/web`), Jest (`apps/api`), `motion` (Framer Motion) for animation, `jsonwebtoken` for JWT verification, `date-fns`. `zod` is planned for M4's AI extraction validation, not yet added.
 
 ---
 
@@ -22,27 +22,33 @@
 ```
 proof-os/
 ├── CLAUDE.md                        # agent orientation (exists)
+├── AGENTS.md                        # tool-agnostic mirror of CLAUDE.md (exists)
 ├── proof-os-prd.md                  # product requirements (exists)
-├── proof-os-experience-design.md    # UX/brand/moments (exists)
-├── proof-os-ai-architecture.md      # BYOK AI design (exists)
-├── proof-os-schema.sql              # canonical schema (exists)
+├── proof-os-experience-design.md    # UX/brand/moments (exists; visual system amended)
+├── proof-os-ai-architecture.md      # BYOK AI design (exists, not yet implemented)
+├── proof-os-schema.sql              # canonical schema (exists; RLS + grants)
 ├── docs/superpowers/{specs,plans}/  # this plan + spec (exists)
 ├── archive/                         # superseded originals (exists)
 ├── package.json                     # pnpm workspace root
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 ├── supabase/
-│   ├── config.toml
-│   └── migrations/0001_init.sql     # copied from proof-os-schema.sql
+│   ├── config.toml                  # ports shifted +10; auth redirect allowlist
+│   └── migrations/
+│       ├── 0001_init.sql            # copied from proof-os-schema.sql
+│       ├── 0002_handle_new_user.sql # auth.users trigger -> users + user_settings
+│       └── 0003_grant_data_api_privileges.sql  # Data API GRANTs (see M1 notes)
 ├── packages/shared/                 # pure domain logic, zero I/O
 │   ├── src/rating/{constants,engine}.ts
 │   ├── src/streak/engine.ts
 │   ├── src/index.ts
 │   └── test/{rating,streak}.test.ts
 ├── apps/api/                        # NestJS
-│   └── src/modules/{auth,checklists,habits,metrics,decisions,rating,ring,ai,notifications}/
-└── apps/web/                        # Next.js
+│   └── src/modules/{auth,users,checklists,habits,metrics,decisions,rating,ring,ai,notifications}/
+│       # auth + users exist (M1); the rest are M2+ targets
+└── apps/web/                        # Next.js 16, WOW-factor visual system
     └── src/{app,components,lib}/
+        # app/ has: /, /login, /auth/callback, /settings
 ```
 
 ## Milestone Tracker

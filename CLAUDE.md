@@ -2,15 +2,37 @@
 
 Proof OS is a self-improvement product for professionals/founders (25–45) built on one thesis: **evidence over affirmations**. Users log decisions before outcomes are known, get pulled back to grade themselves later (blind, against their own stated confidence), and build a calibration record no other product can give them. The reward layer is deliberately minimal and honest: **every reward is a receipt**.
 
-## Current Status
+This file and `AGENTS.md` are kept in sync — both are the full project orientation, for whichever tool is reading. If you edit one, edit the other the same way.
 
-**Milestones 0 (Foundation) and 1 (Auth & Accounts) are complete.** pnpm workspace with `packages/shared` (Judgment Rating + streak engines, 27 tests), `apps/api` (NestJS, `SupabaseAuthGuard` + protected `/users/me`, health endpoint), `apps/web` (Next.js 16 App Router, animated Today screen, magic-link login, a settings page for `user_settings`), local Supabase with the full schema + RLS + Data API grants, and CI. 39 tests passing workspace-wide; `pnpm -r build` clean.
+## Progress
 
-**Read the visual-system amendment at the top of `proof-os-experience-design.md`** — the WOW-factor style built in `apps/web` supersedes that doc's calm-ledger brand system (§2, §2.6); everything else in it still governs.
+**Documentation phase: complete.** PRD, experience design, AI architecture, schema, and the implementation plan are all written and approved.
 
-**Read `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`'s "M0 Completion Notes" and "M1 Completion Notes"** before starting Milestone 2 — they document real bugs found by testing against live systems rather than trusting assumptions, most importantly: **every new table needs a `GRANT` alongside its RLS policies, or every query against it fails with "permission denied" regardless of how correct the policy is** (Supabase's current default-ACL policy denies all CRUD to `authenticated`/`service_role` on tables created by `postgres` unless explicitly granted). Also note the still-open item: the PKCE browser/server cookie hand-off in the login flow has not been verified in a real browser (none was available in this environment) — do that manual check before trusting login fully works.
+**Milestone 0 — Foundation: complete.** pnpm workspace; `packages/shared` (Judgment Rating engine + streak engine, 27 tests, TDD); `apps/api` (NestJS scaffold, health endpoint); `apps/web` (Next.js 16 App Router, animated Today screen — Ring, week-strip calendar, task list, Judgment Rating badge); local Supabase running the full schema with RLS; CI.
 
-Next action: author the Milestone 2 detailed plan (per the M2 brief in the plan file) using superpowers:writing-plans, then execute it.
+**Milestone 1 — Auth & Accounts: complete.** Supabase magic-link auth wired into `apps/web`; `users`/`user_settings` rows auto-created on signup via a Postgres trigger (not app code); a settings screen for the Operating Schedule; `SupabaseAuthGuard` + protected `GET /users/me` in `apps/api`; RLS proof tests across all 4 policy shapes in the schema; an automated magic-link round-trip test against the real local Supabase + Mailpit. 39 tests passing workspace-wide; `pnpm -r build` clean.
+
+**Three real bugs were found and fixed by testing against the live systems, not by trusting assumptions** — read the completion notes below before continuing, they're load-bearing:
+- Missing entry in `supabase/config.toml`'s `additional_redirect_urls` (Supabase silently dropped the callback path and fell back to the site URL).
+- **Missing `GRANT`s on every RLS-enabled table** (RLS policies alone don't grant table access; current Supabase default-ACL policy denies `authenticated`/`service_role` all CRUD by default on tables created by `postgres`). Fixed in `supabase/migrations/0003_grant_data_api_privileges.sql`, folded into the canonical `proof-os-schema.sql`. **Any new table added from Milestone 2 onward needs a matching `GRANT` in the same migration that creates it, or every query against it silently fails with "permission denied" no matter how correct its RLS policy is.**
+- A `tsc` build error (`isolatedModules` + a value import of a type used only in a decorated signature) that `pnpm test` didn't catch — `pnpm -r build` is a required check, not optional, because of this.
+
+Full detail: `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` → "M0 Completion Notes" and "M1 Completion Notes". Detailed M1 plan: `docs/superpowers/plans/2026-07-05-m1-auth-accounts.md`.
+
+## What's Remaining
+
+- [ ] **M2 — Evidence Logging**: checklists/habits/metrics CRUD (owner-CRUD tables — write directly from `apps/web` via Server Actions, same pattern `user_settings` already uses; do **not** proxy through `apps/api`), the Ring computed server-side + streak persistence using `computeStreak` from `@proof-os/shared`, the checklist template library. This also replaces `apps/web/src/lib/mock-data.ts` (the Today screen currently renders fake seeded data) with real API-backed data — don't build more UI on top of the mock data without a plan for that swap.
+- [ ] **M3 — Decision Journal & Judgment Rating**: capture → seal → Docket → blind grading → rating integration, wiring the already-built `updateRating` engine to real persistence (`rating_state`, `rating_history`). This is an owner-READ system-computed table — writes go through `apps/api` with the service-role key, following the `SupabaseAuthGuard` pattern built in M1.
+- [ ] **M4 — BYOK AI**: provider configs + AES-256-GCM key encryption, the multi-provider adapter layer, the three AI flows (weekly review, decision capture, checklist drafting), the Week Card. Note: the `VoiceOrb` UI shell already in `apps/web` (pulsing button, listening animation) is **not** wired to the Gemini Live API — that's a distinct integration (real-time WebSocket audio, not one of the three BYOK text flows) that isn't scoped into any milestone yet; decide where it lives before building it further.
+- [ ] **M5 — Onboarding & Moments**: the full Verdict Zero flow, ghost states for every empty screen, the Receipts rules engine.
+- [ ] **M6 — Notifications & Trust**: the notification outbox worker, Verdict Drops, the Comeback Protocol, one-click export/delete.
+
+Each milestone's detailed plan doesn't exist yet — author it with superpowers:writing-plans from the brief in the master plan before executing, same as M1 was done.
+
+**Carried-forward open items (not blocking, but real):**
+- The PKCE browser/server cookie hand-off in the login flow has not been verified in an actual browser — no browser or browser-automation tool is available in this environment. Do that one manual click-through before fully trusting login.
+- Local Supabase runs on ports shifted +10 (54331–54339) because another project's instance was already on the defaults on this machine — check `supabase/config.toml` if that's no longer true on whatever machine picks this up next.
+- The visual-system fork is resolved: WOW-factor (rich motion/gradient/glass, see `apps/web`) is the house style, superseding `proof-os-experience-design.md` §2/§2.6 — see the amendment at the top of that file.
 
 ## Document Map (read in this order)
 
@@ -18,10 +40,11 @@ Next action: author the Milestone 2 detailed plan (per the M2 brief in the plan 
 | --- | --- |
 | `docs/superpowers/specs/2026-07-05-proof-os-redesign-design.md` | The approved design spec. **Law.** Wins every conflict. |
 | `proof-os-prd.md` | Product requirements: problem, users, 7 features, metrics with targets, phasing, NFRs. |
-| `proof-os-experience-design.md` | UX bible: brand tokens, the 3 numbers, the 5 moments (screen-level), Integrity Constitution, notification rules, copy tone. |
-| `proof-os-ai-architecture.md` | BYOK multi-provider AI: key security, adapter layer, two-pass flows, extraction schemas, degradation matrix. |
-| `proof-os-schema.sql` | Canonical Postgres/Supabase schema (RLS, triggers, seeds). Migrations copy from this. |
-| `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` | The implementation plan: M0 fully detailed, M1–M6 briefs. **Progress tracker lives here.** |
+| `proof-os-experience-design.md` | UX bible: brand tokens (see amendment for the actual visual system), the 3 numbers, the 5 moments (screen-level), Integrity Constitution, notification rules, copy tone. |
+| `proof-os-ai-architecture.md` | BYOK multi-provider AI: key security, adapter layer, two-pass flows, extraction schemas, degradation matrix. Not yet implemented (M4). |
+| `proof-os-schema.sql` | Canonical Postgres/Supabase schema (RLS, grants, triggers, seeds). Migrations copy from this — keep both in sync. |
+| `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` | The implementation plan: M0 and M1 fully detailed and complete, M2–M6 briefs. **Progress tracker and completion notes live here.** |
+| `docs/superpowers/plans/2026-07-05-m1-auth-accounts.md` | M1's detailed plan, fully executed — read its inline bug-fix notes before touching auth or RLS again. |
 | `archive/` | Superseded originals. Do not build from these. |
 
 ## Core Concepts (canonical vocabulary — never rename)
@@ -44,8 +67,10 @@ Explicitly deleted, never re-add: XP, levels, leagues, quests, seasons, badges, 
 
 ## Conventions
 
-- **Stack:** pnpm monorepo — NestJS (`apps/api`), Next.js App Router (`apps/web`), pure domain engines in `packages/shared` (rating + streak math lives ONLY there — never reimplement), Supabase Postgres with RLS.
-- **AI:** BYOK-only. User's provider + key (AES-256-GCM at rest, never logged/returned). Every AI flow has a manual form fallback; the app is fully usable with no key.
+- **Stack:** pnpm monorepo — NestJS (`apps/api`), Next.js 16 App Router (`apps/web`), pure domain engines in `packages/shared` (rating + streak math lives ONLY there — never reimplement), Supabase Postgres with RLS.
+- **Data access split:** owner-CRUD tables (users, user_settings, and M2+'s checklists/habits/metrics/decisions) are written directly from `apps/web` via Server Actions using a user-scoped Supabase client, relying on RLS. Owner-READ system-computed tables (Ring, Judgment Rating, Receipts, notifications) are written only by `apps/api` using the service-role key. Every new table needs both an RLS policy AND an explicit `GRANT` — see Progress notes above.
+- **AI:** BYOK-only. User's provider + key (AES-256-GCM at rest, never logged/returned). Every AI flow has a manual form fallback; the app is fully usable with no key. Not yet implemented.
 - **Dates:** `run_date`/`log_date` are computed in the **user's timezone** (`users.timezone`), never server time.
-- **Process:** TDD (superpowers:test-driven-development), frequent small commits, check plan checkboxes as you go and commit the plan update with the work. Milestones 1–6 require authoring their detailed plan first (superpowers:writing-plans) from the brief in the master plan.
-- **Design:** calm by default — motion, celebration, and color emphasis are reserved for the five moments. When writing UI copy, match the tone table in `proof-os-experience-design.md` (plain sentences, data-derived claims, no exclamation marks).
+- **Process:** TDD (superpowers:test-driven-development), frequent small commits, check plan checkboxes as you go and commit the plan update with the work. Milestones 2–6 require authoring their detailed plan first (superpowers:writing-plans) from the brief in the master plan. Always run `pnpm -r build` in addition to tests before calling a task done — `tsc`'s `isolatedModules` check catches things Jest doesn't.
+- **Verify against the live system, not just training data.** This stack (Next.js 16, current Supabase CLI/default-ACL policy) is new enough that assumptions from training data have been wrong multiple times already (a Next.js middleware→proxy rename, Supabase's implicit-vs-PKCE auth flow default, the missing-GRANTs behavior). When a mechanic depends on a real running system's behavior, test it against the actual local instance before trusting the design.
+- **Design:** WOW-factor is the house visual style (dark theme, gradient accent, glass cards, spring motion) — see `apps/web/src/app/globals.css` and the amendment at the top of `proof-os-experience-design.md`. The Integrity Constitution and copy-tone rules in that doc still govern regardless of visual style. When writing UI copy, match its tone table (plain sentences, data-derived claims, no exclamation marks).

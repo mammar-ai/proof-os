@@ -52,6 +52,17 @@
 -- 4. updated_at maintenance: one trigger function (set_updated_at), attached
 --    per table to every table that receives UPDATEs. Append-only tables
 --    (rating_history, receipts) deliberately have no updated_at.
+--
+-- 5. DATA API PRIVILEGE GRANTS (see the dedicated section before VIEWS).
+--    RLS policies alone do NOT grant table access -- Postgres requires an
+--    explicit GRANT before any policy is ever evaluated, and current
+--    Supabase default-ACL policy denies anon/authenticated/service_role all
+--    CRUD by default on tables created by the `postgres` role. This was
+--    discovered the hard way (every insert failed with "permission denied")
+--    while building Milestone 1 -- confirmed via `select * from
+--    pg_default_acl`. ANY NEW TABLE added to this schema needs a GRANT
+--    matching its RLS shape in the same migration that creates it, or every
+--    query against it will fail regardless of how correct its policy is.
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- gen_random_uuid(); no-op if built in
