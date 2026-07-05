@@ -4,11 +4,13 @@ Proof OS is a self-improvement product for professionals/founders (25–45) buil
 
 ## Current Status
 
-**Milestone 0 (Foundation) is complete.** pnpm workspace with `packages/shared` (Judgment Rating + streak engines, 27 tests), `apps/api` (NestJS, health endpoint, 2 tests), `apps/web` (Next.js 16 App Router, animated Today screen — Ring, week-strip calendar, task list, Judgment Rating badge), local Supabase running the full schema with RLS verified, and CI. `pnpm -r build` and `pnpm -r test` both pass clean.
+**Milestones 0 (Foundation) and 1 (Auth & Accounts) are complete.** pnpm workspace with `packages/shared` (Judgment Rating + streak engines, 27 tests), `apps/api` (NestJS, `SupabaseAuthGuard` + protected `/users/me`, health endpoint), `apps/web` (Next.js 16 App Router, animated Today screen, magic-link login, a settings page for `user_settings`), local Supabase with the full schema + RLS + Data API grants, and CI. 39 tests passing workspace-wide; `pnpm -r build` clean.
 
-Read `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`'s "M0 Completion Notes" section before starting Milestone 1 — it documents real deviations from the original plan (port shifts, a more expressive frontend visual direction than `proof-os-experience-design.md`'s calm/ledger system, a voice-agent UI shell not yet wired to any model, and unverified-in-a-real-browser status).
+**Read the visual-system amendment at the top of `proof-os-experience-design.md`** — the WOW-factor style built in `apps/web` supersedes that doc's calm-ledger brand system (§2, §2.6); everything else in it still governs.
 
-Next action: author the Milestone 1 detailed plan (per the M1 brief in the plan file) using superpowers:writing-plans, then execute it.
+**Read `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`'s "M0 Completion Notes" and "M1 Completion Notes"** before starting Milestone 2 — they document real bugs found by testing against live systems rather than trusting assumptions, most importantly: **every new table needs a `GRANT` alongside its RLS policies, or every query against it fails with "permission denied" regardless of how correct the policy is** (Supabase's current default-ACL policy denies all CRUD to `authenticated`/`service_role` on tables created by `postgres` unless explicitly granted). Also note the still-open item: the PKCE browser/server cookie hand-off in the login flow has not been verified in a real browser (none was available in this environment) — do that manual check before trusting login fully works.
+
+Next action: author the Milestone 2 detailed plan (per the M2 brief in the plan file) using superpowers:writing-plans, then execute it.
 
 ## Document Map (read in this order)
 

@@ -1376,9 +1376,16 @@ pnpm -r build
 
 Expected: everything green.
 
-- [ ] **Step 2: One real manual login, by hand**
+- [ ] **Step 2: Drive the real running app over HTTP, then do the one thing that genuinely needs a browser**
 
-Run: `pnpm --filter @proof-os/web dev`, open `http://localhost:3000/login`, submit your own email, open Mailpit at `http://127.0.0.1:54334`, click the link in the received email, confirm you land on `/settings` signed in, toggle a rest day, save, refresh the page, confirm it persisted.
+No browser tool is available in this environment (confirmed again this milestone). What was verified by scripting against the real running app (`pnpm --filter @proof-os/web dev` on port 3000 — must be 3000 or a port added to `additional_redirect_urls`, see Task 8's Step 0 fix):
+
+- `GET /` → 200, `GET /login` → 200, `GET /settings` unauthenticated → 307 to `/login` (the proxy's route protection works).
+- A real magic-link email → Supabase's verify link → the app's own `/auth/callback?code=...` route correctly receives the request (confirmed the redirect path survives once the port matches the allowlist).
+
+**What could not be verified this way, and why:** completing the PKCE exchange inside `/auth/callback` requires the `code_verifier` that `signInWithOtp` generated to be retrievable — in the real app, `@supabase/ssr`'s browser client stores it in a cookie, which the browser then sends along when it navigates to the callback URL, and the server client reads it from that cookie. A script driving `signInWithOtp` from a separate plain `@supabase/supabase-js` client (no `@supabase/ssr`, no real browser navigation) has no way to produce or transmit that cookie, so the callback's `exchangeCodeForSession` fails with a code-verifier mismatch — confirmed by trying it and getting redirected back to `/login?error=auth`. This is `@supabase/ssr`'s own internal, well-established mechanism (the reason the package exists), not custom code in this app; the app's own code (client/server helpers, the callback route) matches Supabase's documented pattern exactly. Closing this specific gap needs a real browser or a browser-automation tool (Playwright/Puppeteer) — neither is available here.
+
+**Do this by hand once, in a real browser, before considering M1 done:** open `http://localhost:3000/login`, submit your own email, open Mailpit at `http://127.0.0.1:54334`, click the link in the received email, confirm you land on `/settings` signed in, toggle a rest day, save, refresh the page, confirm it persisted.
 
 - [ ] **Step 3: Update the master plan tracker**
 

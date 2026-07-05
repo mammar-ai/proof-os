@@ -48,7 +48,7 @@ proof-os/
 ## Milestone Tracker
 
 - [x] **M0 — Foundation** (fully detailed below): workspace, domain engines (TDD), schema applied, app scaffolds, CI
-- [ ] **M1 — Auth & Accounts**: Supabase auth, user settings, RLS verified by tests
+- [x] **M1 — Auth & Accounts**: Supabase auth, user settings, RLS verified by tests
 - [ ] **M2 — Evidence Logging**: checklists/habits/metrics CRUD, the Ring + streak persistence, template library
 - [ ] **M3 — Decision Journal & Judgment Rating**: capture, sealing, the Docket, blind grading, rating integration
 - [ ] **M4 — BYOK AI**: provider configs + key crypto, adapter, three AI flows, Week Card
@@ -734,13 +734,27 @@ M0 is fully built and committed to `main` (commits: workspace scaffold → share
 
 # Milestone 1 — Auth & Accounts (brief)
 
-**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m1-auth-accounts.md`
+**Detailed plan path:** `docs/superpowers/plans/2026-07-05-m1-auth-accounts.md`
 
-- [ ] **Step 0: Author the detailed plan** with superpowers:writing-plans from this brief + the spec.
-- [ ] Execute it.
+- [x] **Step 0: Author the detailed plan** with superpowers:writing-plans from this brief + the spec.
+- [x] Execute it.
 
 **Scope:** Supabase Auth (email magic link) wired into `apps/web`; API guard validating the Supabase JWT (NestJS guard reading `Authorization: Bearer`); `users` row auto-created on first login (id = `auth.uid()`, timezone from browser); `user_settings` CRUD (timezone, Operating Schedule rest days max 2, verdict-drop slot, quiet hours). **RLS proof tests:** an integration test that user A cannot read user B's rows on every user-scoped table.
 **Acceptance:** login round-trip works locally; RLS test suite green; settings editable in a minimal settings screen.
+
+## M1 Completion Notes (read before starting M2)
+
+M1 is fully built and committed to `main`. 39 automated tests passing across the workspace (27 shared + 5 api unit + 7 api e2e + 5 web); `pnpm -r build` clean.
+
+**Two significant bugs were found by testing against the live local Supabase instance rather than trusting assumptions — both are now fixed and documented inline where they were found:**
+- `supabase/config.toml`'s `additional_redirect_urls` didn't allowlist the app's callback URL, so Supabase silently fell back to `site_url` and dropped the path. Fixed; see Task 8 in the detailed M1 plan. **If you run the app on a port other than 3000, add that port's callback URL to this list too** — confirmed by hand when a port mismatch reintroduced the exact same symptom mid-milestone.
+- `0001_init.sql` enabled RLS everywhere but never `GRANT`ed the underlying table privileges (except `ai_provider_configs`). Current Supabase default-ACL policy restricts `anon`/`authenticated`/`service_role` to no CRUD privileges at all on tables created by the `postgres` role — RLS policies are irrelevant until the table grant exists. Fixed in `supabase/migrations/0003_grant_data_api_privileges.sql` (also folded into the canonical `proof-os-schema.sql`, and re-verified by running that whole file as one script against a scratch schema). **Any new table added in M2+ needs a matching `GRANT` in the same migration that creates it, or every query against it will fail with "permission denied" no matter how correct its RLS policy is.**
+
+**Also found:** the Supabase JS client defaults to the *implicit* auth flow, not PKCE — only matters for scripts/tests that call `signInWithOtp` directly; the real app is unaffected since `@supabase/ssr`'s `createBrowserClient` already defaults to PKCE.
+
+**Genuine unverified gap:** the PKCE `code_verifier` hand-off between browser and server (via a cookie `@supabase/ssr` manages internally) could not be exercised end-to-end without a real browser — no browser or browser-automation tool was available in this environment. Everything else was verified by scripting against the real running app and the real local Supabase instance: routes respond correctly, the proxy protects `/settings`, the auth email round-trip completes, RLS blocks cross-user reads on all 4 policy shapes. **Do the one manual browser click-through in Task 10 Step 2 before trusting login fully works.**
+
+**Architecture decision for M2+ to follow:** owner-CRUD tables (habits, checklists, metrics, decisions in M2/M3) should be written directly by `apps/web` via a user-scoped Supabase client (Server Actions), the same pattern `user_settings` uses here — not proxied through `apps/api`. `apps/api` is reserved for owner-READ system-computed tables (Ring, Judgment Rating, Receipts) where business logic must run server-side with the service-role key. The `SupabaseAuthGuard` built here is that pattern's entry point for M2's Ring computation and M3's rating engine.
 
 # Milestone 2 — Evidence Logging & the Ring (brief)
 
