@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+import { updateUserSettings } from "@/lib/actions/settings";
+
+interface SettingsFormProps {
+  initial: {
+    rest_days: number[];
+    verdict_drop_dow: number;
+    verdict_drop_time: string;
+    quiet_hours_start: string;
+    quiet_hours_end: string;
+    notifications_enabled: boolean;
+  };
+}
+
+const WEEKDAYS = [
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+  { value: 7, label: "Sun" },
+];
+
+export function SettingsForm({ initial }: SettingsFormProps) {
+  const [restDays, setRestDays] = useState<number[]>(initial.rest_days);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  function toggleDay(day: number) {
+    setRestDays((prev) => {
+      if (prev.includes(day)) return prev.filter((d) => d !== day);
+      if (prev.length >= 2) return prev; // client-side cap; server re-validates
+      return [...prev, day];
+    });
+  }
+
+  async function handleSave() {
+    setStatus("saving");
+    const result = await updateUserSettings({
+      restDays,
+      verdictDropDow: initial.verdict_drop_dow,
+      verdictDropTime: initial.verdict_drop_time,
+      quietHoursStart: initial.quiet_hours_start,
+      quietHoursEnd: initial.quiet_hours_end,
+      notificationsEnabled: initial.notifications_enabled,
+    });
+    if (result.ok) {
+      setStatus("saved");
+    } else {
+      setStatus("error");
+      setError(result.error ?? "Could not save settings.");
+    }
+  }
+
+  return (
+    <div className="glass flex flex-col gap-4 rounded-2xl p-5">
+      <div>
+        <div className="mb-2 text-sm text-ink-muted">
+          Operating Schedule — up to 2 rest days that never break the Ring
+        </div>
+        <div className="flex gap-2">
+          {WEEKDAYS.map((d) => {
+            const active = restDays.includes(d.value);
+            return (
+              <button
+                key={d.value}
+                type="button"
+                onClick={() => toggleDay(d.value)}
+                className={`rounded-full px-3 py-1.5 text-xs ${
+                  active ? "gradient-accent text-bg" : "glass text-ink-muted"
+                }`}
+              >
+                {d.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleSave}
+        disabled={status === "saving"}
+        className="gradient-accent rounded-xl py-2.5 text-sm font-medium text-bg"
+      >
+        {status === "saving" ? "Saving…" : "Save settings"}
+      </button>
+      {status === "saved" && <p className="text-sm text-rating-up">Saved.</p>}
+      {status === "error" && <p className="text-sm text-rating-down">{error}</p>}
+    </div>
+  );
+}
