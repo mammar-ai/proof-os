@@ -1010,12 +1010,61 @@ git commit -m "feat(api): SupabaseAuthGuard + protected GET /users/me"
 
 Proves "login round-trip works locally" without a browser: drives the real local Supabase Auth + Mailpit (the local dev stack's email catcher) end to end.
 
+**Two real bugs were found by testing this against the live local instance before trusting the design below — fix them first:**
+
+1. **`supabase/config.toml`'s `[auth].additional_redirect_urls` doesn't include our callback URL.** Supabase silently falls back to `site_url` (dropping the requested path entirely) for any `emailRedirectTo` not on this allowlist — confirmed by sending a real OTP email and reading the actual link Supabase generated, which redirected to bare `http://127.0.0.1:3000` instead of `/auth/callback`. Add the callback URL:
+
+```toml
+# in [auth], replace the existing additional_redirect_urls line:
+additional_redirect_urls = [
+  "https://127.0.0.1:3000",
+  "http://localhost:3000/auth/callback",
+  "http://127.0.0.1:3000/auth/callback",
+]
+```
+
+Apply with `supabase stop && supabase start` (a config-only change; no new migration needed).
+
+2. **The Supabase JS client defaults to the *implicit* flow, not PKCE.** A plain `createClient(url, key)` produces a magic-link email whose token is NOT prefixed `pkce_`, and following it redirects with `#access_token=...` as a URL **fragment** — no `code` query param at all, so `exchangeCodeForSession` has nothing to consume. Confirmed by fetching the real verify link with `redirect: "manual"` and reading the `Location` header both ways. The real app is fine (`@supabase/ssr`'s `createBrowserClient` defaults to PKCE internally), but this test must **explicitly** request it too — `createClient(url, key, { auth: { flowType: "pkce" } })` — to accurately exercise what the app does, and to get a `?code=` param to extract at all.
+
 **Files:**
+- Modify: `supabase/config.toml`
+- Modify: `apps/web/vitest.config.ts` (load `.env.local` — Vitest doesn't do this automatically the way Next.js does)
 - Test: `apps/web/test/integration/magic-link.test.ts`
+
+- [ ] **Step 0: Fix the redirect allowlist and restart Supabase**
+
+Apply the `additional_redirect_urls` change above, then:
+
+```bash
+supabase stop
+supabase start
+```
 
 - [ ] **Step 1: Get the Mailpit URL**
 
 From `supabase status -o json`, note `MAILPIT_URL` (`http://127.0.0.1:54334`).
+
+- [ ] **Step 1b: Make Vitest load `.env.local`**
+
+`pnpm --filter @proof-os/web add -D dotenv`, then in `apps/web/vitest.config.ts`:
+
+```ts
+import { defineConfig } from "vitest/config";
+import { config } from "dotenv";
+
+// Next.js loads .env.local for the app automatically; Vitest doesn't, so
+// integration tests that need NEXT_PUBLIC_SUPABASE_* would otherwise run
+// against undefined env vars.
+config({ path: ".env.local" });
+
+export default defineConfig({
+  test: {
+    include: ["test/**/*.test.ts"],
+    environment: "node",
+  },
+});
+```
 
 - [ ] **Step 2: Write the test**
 
@@ -1032,13 +1081,14 @@ const REDIRECT_TO = "http://localhost:3000/auth/callback";
 
 interface MailpitMessage {
   ID: string;
+  To: { Address: string }[];
 }
 
 async function waitForEmail(to: string, timeoutMs = 8000): Promise<string> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const res = await fetch(`${MAILPIT_URL}/api/v1/messages?limit=25`);
-    const body = (await res.json()) as { messages: (MailpitMessage & { To: { Address: string }[] })[] };
+    const body = (await res.json()) as { messages: MailpitMessage[] };
     const match = body.messages.find((m) => m.To.some((t) => t.Address === to));
     if (match) {
       const detail = await fetch(`${MAILPIT_URL}/api/v1/message/${match.ID}`);
@@ -1059,7 +1109,15 @@ function extractVerifyLink(emailText: string): string {
 describe("magic-link auth round trip (real local Supabase)", () => {
   it("delivers a working session end to end", async () => {
     const email = `m1-test-${Date.now()}@example.com`;
-    const supabase = createClient(SUPABASE_URL, ANON_KEY);
+
+    // flowType: "pkce" is required here to match what the real app's
+    // browser client (@supabase/ssr's createBrowserClient, which defaults
+    // to PKCE) actually does. Without it, Supabase issues an *implicit*
+    // flow link instead (#access_token=... fragment, no `code` param at
+    // all) and this test's code-extraction step would fail.
+    const supabase = createClient(SUPABASE_URL, ANON_KEY, {
+      auth: { flowType: "pkce" },
+    });
 
     const { error: otpError } = await supabase.auth.signInWithOtp({
       email,
@@ -1095,7 +1153,7 @@ Expected: PASS (1 test). If it fails with "No email arrived," confirm `supabase 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add apps/web/test/integration/magic-link.test.ts
+git add supabase/config.toml apps/web/vitest.config.ts apps/web/package.json apps/web/test/integration/magic-link.test.ts
 git commit -m "test(web): automated magic-link round-trip against local Supabase + Mailpit"
 ```
 
