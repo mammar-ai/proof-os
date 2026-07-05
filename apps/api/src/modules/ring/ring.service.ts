@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { DayRecord } from '@proof-os/shared';
+import { computeStreak, type DayRecord } from '@proof-os/shared';
 import { SupabaseService } from '../supabase/supabase.service';
 import { addDaysToKey, dateKeyInTimezone, eachDateKey, todayKeyInTimezone } from './date-window';
 
@@ -19,13 +19,6 @@ export class RingService {
   constructor(private readonly supabase: SupabaseService) {}
 
   async getToday(userId: string): Promise<RingToday> {
-    // Dynamic import: @proof-os/shared is a pure-ESM package; apps/api
-    // compiles to CommonJS. A static `import { computeStreak }` would
-    // transpile to a top-level require() and throw ERR_REQUIRE_ESM on any
-    // Node version without require(esm) enabled (CI runs Node 20). Dynamic
-    // import() of ESM from CJS has always worked, regardless of Node
-    // version -- see the M2 plan's header for the full reasoning.
-    const { computeStreak } = await import('@proof-os/shared');
     const client = this.supabase.client;
 
     const { data: userRow, error: userError } = await client
