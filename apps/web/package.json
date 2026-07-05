@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@proof-os/shared": "workspace:*",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.0",
     "motion": "^11.18.0",
