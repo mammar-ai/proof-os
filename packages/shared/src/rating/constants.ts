@@ -1,0 +1,9 @@
+export const RATING_START = 1200;
+export const K_PROVISIONAL = 40;
+export const K_STANDARD = 16;
+export const PROVISIONAL_GRADES = 10; // grades before K drops
+export const FLOOR_GRADES = 20;       // grades during which the floor applies
+export const RATING_FLOOR = 1000;
+export const MAX_SINGLE_LOSS = 30;
+export const SEED_WEIGHT = 0.25;      // retro-graded onboarding decisions
+export const SPRINT_WEIGHT = 0.5;     // review gap < 7 days
