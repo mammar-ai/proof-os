@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0a0d12;
+  --bg-elevated: #10141c;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-border: rgba(255, 255, 255, 0.09);
+  --ink: #f4f6f8;
+  --ink-muted: #8b95a5;
+  --accent-teal: #16e0b4;
+  --accent-blue: #3e7bfa;
+  --rating-up: #16e0b4;
+  --rating-down: #f2708a;
+  --gradient-accent: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent-teal: var(--accent-teal);
+  --color-accent-blue: var(--accent-blue);
+  --color-rating-up: var(--rating-up);
+  --color-rating-down: var(--rating-down);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: radial-gradient(120% 120% at 15% -10%, #132030 0%, var(--bg) 45%);
+  color: var(--ink);
+}
+
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+.gradient-accent {
+  background: var(--gradient-accent);
+}
+
+.gradient-text {
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.glow-teal {
+  box-shadow: 0 0 0 1px rgba(22, 224, 180, 0.4), 0 8px 30px -6px rgba(22, 224, 180, 0.45);
+}
