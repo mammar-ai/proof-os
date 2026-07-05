@@ -12,6 +12,7 @@ import { getChecklistRunsForDate, toggleRunItem, type ChecklistRunView } from "@
 import { getHabitsForDate, setHabitLog, type HabitTodayView } from "@/lib/actions/habits";
 import { getMetricsForDate, setMetricEntry, type MetricTodayView } from "@/lib/actions/metrics";
 import type { RingToday } from "@/lib/ring";
+import type { RatingCurrent } from "@/lib/actions/decisions";
 
 interface TodayViewProps {
   timezone: string;
@@ -20,7 +21,8 @@ interface TodayViewProps {
   initialChecklists: ChecklistRunView[];
   initialHabits: HabitTodayView[];
   initialMetrics: MetricTodayView[];
-  rating: { value: number; tier: string; delta: number; provisional: boolean };
+  rating: RatingCurrent | null;
+  docketCount: number;
 }
 
 function formatHeading(dateKey: string, todayKey: string): string {
@@ -41,6 +43,7 @@ export function TodayView({
   initialHabits,
   initialMetrics,
   rating,
+  docketCount,
 }: TodayViewProps) {
   const [today] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(today);
@@ -103,7 +106,18 @@ export function TodayView({
           <div className="text-xs uppercase tracking-wide text-ink-muted">Proof OS</div>
           <h1 className="text-2xl font-semibold text-ink">{formatHeading(selectedKey, todayKey)}</h1>
         </div>
-        <nav className="flex gap-3 text-xs text-ink-muted">
+        <nav className="flex items-center gap-3 text-xs text-ink-muted">
+          <a href="/docket" className="flex items-center gap-1 underline">
+            Docket
+            {docketCount > 0 && (
+              <span className="tabular rounded-full bg-ink-muted/15 px-1.5 py-0.5 text-[10px] text-ink">
+                {docketCount}
+              </span>
+            )}
+          </a>
+          <a href="/decisions/new" className="underline">
+            Seal a decision
+          </a>
           <a href="/checklists" className="underline">
             Checklists
           </a>
@@ -128,7 +142,9 @@ export function TodayView({
         <Ring progress={ringProgress} streakDays={initialRing?.current ?? 0} />
       </motion.div>
 
-      <RatingBadge value={rating.value} tier={rating.tier} delta={rating.delta} provisional={rating.provisional} />
+      {rating && (
+        <RatingBadge value={rating.rating} tier={rating.tier} provisional={rating.isProvisional} />
+      )}
 
       <section>
         <WeekStrip today={today} selected={selectedDate} onSelect={selectDate} />
