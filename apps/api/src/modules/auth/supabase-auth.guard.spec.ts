@@ -1,8 +1,6 @@
-import * as jwt from 'jsonwebtoken';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { SupabaseAuthGuard } from './supabase-auth.guard';
-
-const SECRET = 'test-secret-at-least-32-characters-long';
+import type { SupabaseService } from '../supabase/supabase.service';
 
 function contextWithHeader(authorization?: string): ExecutionContext {
   // getRequest() must return the SAME object on every call, matching real
@@ -16,37 +14,43 @@ function contextWithHeader(authorization?: string): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
+function fakeSupabaseService(
+  getUser: (token: string) => Promise<{ data: { user: unknown }; error: unknown }>,
+): SupabaseService {
+  return { client: { auth: { getUser } } } as unknown as SupabaseService;
+}
+
 describe('SupabaseAuthGuard', () => {
-  const originalSecret = process.env.SUPABASE_JWT_SECRET;
+  it('accepts a token Supabase reports as valid and attaches the user', async () => {
+    const supabase = fakeSupabaseService(async (token) => {
+      expect(token).toBe('good-token');
+      return {
+        data: { user: { id: 'user-123', email: 'a@example.com', role: 'authenticated' } },
+        error: null,
+      };
+    });
+    const guard = new SupabaseAuthGuard(supabase);
+    const ctx = contextWithHeader('Bearer good-token');
 
-  beforeEach(() => {
-    process.env.SUPABASE_JWT_SECRET = SECRET;
-  });
-
-  afterEach(() => {
-    process.env.SUPABASE_JWT_SECRET = originalSecret;
-  });
-
-  it('accepts a validly signed token and attaches the user', () => {
-    const token = jwt.sign({ sub: 'user-123', email: 'a@example.com', role: 'authenticated' }, SECRET);
-    const ctx = contextWithHeader(`Bearer ${token}`);
-    const guard = new SupabaseAuthGuard();
-
-    expect(guard.canActivate(ctx)).toBe(true);
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
     const request = ctx.switchToHttp().getRequest();
     expect(request.user).toEqual({ id: 'user-123', email: 'a@example.com', role: 'authenticated' });
   });
 
-  it('rejects a missing authorization header', () => {
+  it('rejects a missing authorization header', async () => {
+    const supabase = fakeSupabaseService(async () => ({ data: { user: null }, error: null }));
+    const guard = new SupabaseAuthGuard(supabase);
     const ctx = contextWithHeader(undefined);
-    const guard = new SupabaseAuthGuard();
-    expect(() => guard.canActivate(ctx)).toThrow(UnauthorizedException);
+    await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
   });
 
-  it('rejects a token signed with the wrong secret', () => {
-    const token = jwt.sign({ sub: 'user-123' }, 'wrong-secret-at-least-32-characters');
-    const ctx = contextWithHeader(`Bearer ${token}`);
-    const guard = new SupabaseAuthGuard();
-    expect(() => guard.canActivate(ctx)).toThrow(UnauthorizedException);
+  it('rejects a token Supabase reports as invalid or expired', async () => {
+    const supabase = fakeSupabaseService(async () => ({
+      data: { user: null },
+      error: { message: 'invalid' },
+    }));
+    const guard = new SupabaseAuthGuard(supabase);
+    const ctx = contextWithHeader('Bearer bad-token');
+    await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
   });
 });

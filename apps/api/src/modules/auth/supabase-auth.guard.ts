@@ -4,7 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import * as jwt from 'jsonwebtoken';
+import { SupabaseService } from '../supabase/supabase.service';
 
 export interface AuthenticatedUser {
   id: string;
@@ -14,7 +14,9 @@ export interface AuthenticatedUser {
 
 @Injectable()
 export class SupabaseAuthGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(private readonly supabase: SupabaseService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const authHeader: string | undefined = request.headers['authorization'];
 
@@ -23,22 +25,27 @@ export class SupabaseAuthGuard implements CanActivate {
     }
 
     const token = authHeader.slice('Bearer '.length);
-    const secret = process.env.SUPABASE_JWT_SECRET;
-    if (!secret) {
-      throw new Error('SUPABASE_JWT_SECRET is not configured');
-    }
 
-    try {
-      const payload = jwt.verify(token, secret) as jwt.JwtPayload;
-      const user: AuthenticatedUser = {
-        id: payload.sub as string,
-        email: payload.email as string | undefined,
-        role: (payload.role as string) ?? 'authenticated',
-      };
-      request.user = user;
-      return true;
-    } catch {
+    // Supabase issues per-project asymmetric (ES256) JWTs -- there is no
+    // shared HS256 secret to verify locally the way a plain jsonwebtoken
+    // .verify(token, SUPABASE_JWT_SECRET) call assumes (that was this
+    // guard's original implementation, and it silently rejected every real
+    // Supabase-issued token; the bug went unnoticed because the only test
+    // covering it fabricated its own HS256 token instead of using a real
+    // one -- see apps/api/test/users.e2e-spec.ts). The correct approach,
+    // matching apps/web's proxy.ts, is to ask Supabase Auth itself to
+    // validate the token.
+    const { data, error } = await this.supabase.client.auth.getUser(token);
+    if (error || !data.user) {
       throw new UnauthorizedException('Invalid or expired token');
     }
+
+    const user: AuthenticatedUser = {
+      id: data.user.id,
+      email: data.user.email,
+      role: data.user.role ?? 'authenticated',
+    };
+    request.user = user;
+    return true;
   }
 }
