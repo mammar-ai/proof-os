@@ -22,7 +22,7 @@ Read the local Supabase credentials from `supabase status -o json` (or re-run `s
 ```
 apps/web/
 ├── src/
-│   ├── middleware.ts                       # session cookie refresh + route protection
+│   ├── proxy.ts                            # session cookie refresh + route protection (Next.js 16 renamed "middleware" -> "proxy")
 │   ├── lib/
 │   │   ├── supabase/client.ts              # browser Supabase client
 │   │   ├── supabase/server.ts              # server Supabase client (cookies-based)
