@@ -4,9 +4,11 @@ Proof OS is a self-improvement product for professionals/founders (25–45) buil
 
 ## Current Status
 
-**Documentation is complete. No application code exists yet.**
+**Milestone 0 (Foundation) is complete.** pnpm workspace with `packages/shared` (Judgment Rating + streak engines, 27 tests), `apps/api` (NestJS, health endpoint, 2 tests), `apps/web` (Next.js 16 App Router, animated Today screen — Ring, week-strip calendar, task list, Judgment Rating badge), local Supabase running the full schema with RLS verified, and CI. `pnpm -r build` and `pnpm -r test` both pass clean.
 
-Next action: open `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, find the first unchecked checkbox, and continue from there (Milestone 0, Task 1 if nothing is checked).
+Read `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`'s "M0 Completion Notes" section before starting Milestone 1 — it documents real deviations from the original plan (port shifts, a more expressive frontend visual direction than `proof-os-experience-design.md`'s calm/ledger system, a voice-agent UI shell not yet wired to any model, and unverified-in-a-real-browser status).
+
+Next action: author the Milestone 1 detailed plan (per the M1 brief in the plan file) using superpowers:writing-plans, then execute it.
 
 ## Document Map (read in this order)
 

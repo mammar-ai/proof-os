@@ -47,7 +47,7 @@ proof-os/
 
 ## Milestone Tracker
 
-- [ ] **M0 — Foundation** (fully detailed below): workspace, domain engines (TDD), schema applied, app scaffolds, CI
+- [x] **M0 — Foundation** (fully detailed below): workspace, domain engines (TDD), schema applied, app scaffolds, CI
 - [ ] **M1 — Auth & Accounts**: Supabase auth, user settings, RLS verified by tests
 - [ ] **M2 — Evidence Logging**: checklists/habits/metrics CRUD, the Ring + streak persistence, template library
 - [ ] **M3 — Decision Journal & Judgment Rating**: capture, sealing, the Docket, blind grading, rating integration
@@ -64,7 +64,7 @@ proof-os/
 **Files:**
 - Create: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.gitignore`, `.nvmrc`
 
-- [ ] **Step 1: Create root files**
+- [x] **Step 1: Create root files**
 
 `package.json`:
 
@@ -126,12 +126,12 @@ coverage/
 20
 ```
 
-- [ ] **Step 2: Verify install**
+- [x] **Step 2: Verify install**
 
 Run: `pnpm install`
 Expected: completes without error (no packages yet, creates lockfile).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add -A && git commit -m "chore: pnpm workspace scaffold"
@@ -142,7 +142,7 @@ git add -A && git commit -m "chore: pnpm workspace scaffold"
 **Files:**
 - Create: `packages/shared/package.json`, `packages/shared/tsconfig.json`, `packages/shared/vitest.config.ts`, `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Create package files**
+- [x] **Step 1: Create package files**
 
 `packages/shared/package.json`:
 
@@ -194,12 +194,12 @@ export * from "./streak/engine.js";
 
 (The two engine modules don't exist yet — created in Tasks 3–4. `pnpm build` will fail until then; that's expected.)
 
-- [ ] **Step 2: Install**
+- [x] **Step 2: Install**
 
 Run: `pnpm install`
 Expected: vitest + typescript resolved.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add packages/shared pnpm-lock.yaml && git commit -m "chore: shared domain package scaffold"
@@ -213,7 +213,7 @@ The rating math is defined in the spec §3.1 N3 and `proof-os-experience-design.
 - Create: `packages/shared/src/rating/constants.ts`, `packages/shared/src/rating/engine.ts`
 - Test: `packages/shared/test/rating.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `packages/shared/test/rating.test.ts`:
 
@@ -308,12 +308,12 @@ describe("stakePreview", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `pnpm --filter @proof-os/shared test`
 Expected: FAIL — modules `src/rating/constants.ts` / `src/rating/engine.ts` not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `packages/shared/src/rating/constants.ts`:
 
@@ -413,12 +413,12 @@ export function stakePreview(
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `pnpm --filter @proof-os/shared test`
 Expected: PASS (all rating tests green).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/shared && git commit -m "feat(shared): Judgment Rating engine (Brier-anchored Elo)"
@@ -432,7 +432,7 @@ Pure function over day records already resolved to the **user's timezone** by th
 - Create: `packages/shared/src/streak/engine.ts`
 - Test: `packages/shared/test/streak.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `packages/shared/test/streak.test.ts`:
 
@@ -495,12 +495,12 @@ describe("computeStreak", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `pnpm --filter @proof-os/shared test`
 Expected: FAIL — `computeStreak` not exported.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `packages/shared/src/streak/engine.ts`:
 
@@ -557,12 +557,12 @@ export function computeStreak(
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `pnpm --filter @proof-os/shared test`
 Expected: PASS. Also run `pnpm --filter @proof-os/shared build` — expected: compiles clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/shared && git commit -m "feat(shared): streak engine (rest days + earned freezes)"
@@ -573,28 +573,28 @@ git add packages/shared && git commit -m "feat(shared): streak engine (rest days
 **Files:**
 - Create: `supabase/migrations/0001_init.sql` (copy of `proof-os-schema.sql`), `supabase/config.toml` (generated), `.env.example`
 
-- [ ] **Step 1: Initialize Supabase locally**
+- [x] **Step 1: Initialize Supabase locally**
 
 Run: `supabase init` (requires the Supabase CLI; install per docs if missing: `npm i -g supabase`)
 Expected: creates `supabase/config.toml`.
 
-- [ ] **Step 2: Create the migration**
+- [x] **Step 2: Create the migration**
 
 Copy the canonical schema: `cp proof-os-schema.sql supabase/migrations/0001_init.sql`
 (`proof-os-schema.sql` at repo root stays the human-readable canonical copy; migrations are the applied history. Future schema changes = new migration files AND an update to the root file.)
 
-- [ ] **Step 3: Run it**
+- [x] **Step 3: Run it**
 
 Run: `supabase start && supabase db reset`
 Expected: migration applies with zero errors.
 
-- [ ] **Step 4: Verify tables and RLS**
+- [x] **Step 4: Verify tables and RLS**
 
 Run: `supabase db diff` (expected: no drift) and
 `psql "$(supabase status -o json | jq -r '.DB_URL // .db_url')" -c "\dt public.*"`
 Expected: all tables from `proof-os-schema.sql` listed; spot-check `select relrowsecurity from pg_class where relname='decision_entries'` returns `t`.
 
-- [ ] **Step 5: Create `.env.example`**
+- [x] **Step 5: Create `.env.example`**
 
 ```dotenv
 SUPABASE_URL=
@@ -604,7 +604,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 PROVIDER_KEY_ENCRYPTION_KEY=
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add supabase .env.example && git commit -m "feat(db): initial Supabase migration from canonical schema"
@@ -615,12 +615,12 @@ git add supabase .env.example && git commit -m "feat(db): initial Supabase migra
 **Files:**
 - Create: `apps/api/` via Nest CLI, plus `apps/api/src/modules/health/health.controller.ts`
 
-- [ ] **Step 1: Scaffold**
+- [x] **Step 1: Scaffold**
 
 Run: `pnpm dlx @nestjs/cli new api --directory apps/api --package-manager pnpm --skip-git`
 Then set `"name": "@proof-os/api"` in `apps/api/package.json` and extend `tsconfig.base.json`.
 
-- [ ] **Step 2: Add health endpoint (test first)**
+- [x] **Step 2: Add health endpoint (test first)**
 
 `apps/api/src/modules/health/health.controller.spec.ts`:
 
@@ -652,7 +652,7 @@ export class HealthController {
 
 Register in `app.module.ts` (`controllers: [HealthController]`). Run tests — expected PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/api pnpm-lock.yaml && git commit -m "feat(api): NestJS scaffold with health endpoint"
@@ -663,21 +663,21 @@ git add apps/api pnpm-lock.yaml && git commit -m "feat(api): NestJS scaffold wit
 **Files:**
 - Create: `apps/web/` via create-next-app; `apps/web/src/app/globals.css` tokens
 
-- [ ] **Step 1: Scaffold**
+- [x] **Step 1: Scaffold**
 
 Run: `pnpm dlx create-next-app@latest apps/web --ts --app --tailwind --eslint --src-dir --use-pnpm --no-import-alias`
 Set `"name": "@proof-os/web"`.
 
-- [ ] **Step 2: Encode the brand tokens**
+- [x] **Step 2: Encode the brand tokens**
 
 Take the exact palette, type stack, and motion durations from `proof-os-experience-design.md` §Brand system and define them as CSS custom properties in `globals.css` (light + dark), wire the two font families (UI + monospace numerals with `font-variant-numeric: tabular-nums`), and render a placeholder home page showing the three numbers as static markup (Ring 0, Docket 0, Judgment Rating "—") to prove tokens work.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `pnpm --filter @proof-os/web build`
 Expected: builds clean. `pnpm --filter @proof-os/web dev` renders the token page.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web pnpm-lock.yaml && git commit -m "feat(web): Next.js scaffold with Proof brand tokens"
@@ -688,7 +688,7 @@ git add apps/web pnpm-lock.yaml && git commit -m "feat(web): Next.js scaffold wi
 **Files:**
 - Create: `.github/workflows/ci.yml`
 
-- [ ] **Step 1: Create workflow**
+- [x] **Step 1: Create workflow**
 
 ```yaml
 name: ci
@@ -706,13 +706,29 @@ jobs:
       - run: pnpm -r test
 ```
 
-- [ ] **Step 2: Commit and verify**
+- [x] **Step 2: Commit and verify**
 
 ```bash
 git add .github && git commit -m "ci: build + test on push"
 ```
 
 Expected: CI green on push (if a remote exists; otherwise verify `pnpm -r build && pnpm -r test` locally).
+
+---
+
+## M0 Completion Notes (read before starting M1)
+
+M0 is fully built and committed to `main` (commits: workspace scaffold → shared engines → Supabase migration → API scaffold → web scaffold → CI). 29 tests passing (27 in `@proof-os/shared`, 2 in `@proof-os/api`); `pnpm -r build` and `pnpm -r test` both clean.
+
+**Deviations from this plan, and why:**
+
+- **Supabase local ports shifted +10** (API 54331, DB 54332, Studio 54333, Inbucket 54334, analytics 54337, shadow 54330, pooler 54339) — a different project's Supabase instance was already running on this machine on the CLI defaults. See `supabase/config.toml` for the full mapping. If you're on a clean machine, the defaults would also work, but there's no reason to change it back.
+- **`apps/web` frontend goes well beyond Task 7's placeholder-tokens page.** Per direct product-owner request ("focus on the WOW factor"), the Today screen is a fully interactive, animated build: an SVG progress Ring (spring sweep animation), a horizontal week-strip calendar with a sliding gradient selection pill (`layoutId` shared-element animation), a task list with killer-item highlighting and a spring check-off animation, and a Judgment Rating badge with a count-up reveal. Uses the `motion` package (Framer Motion's current name) — installed but not in the original plan's dependency list. Design tokens (dark theme, teal→blue gradient accent, glass cards) are in `apps/web/src/app/globals.css`; this is a deliberately more expressive visual direction than the calm/ledger system in `proof-os-experience-design.md` — reconcile the two before M2 if the product should ship with one consistent look, or keep them as two intentionally different surfaces (internal note: not yet decided).
+- **`apps/web/src/lib/mock-data.ts` is a temporary in-memory seed** (tasks, rating, streak) so the Today screen has something real to render and animate. There is no API wiring yet — that's M2 (checklists/habits/Ring persistence) and M3 (decisions/rating persistence). Replace the mock data source with real fetches against `apps/api` as those land; don't build more UI on top of the mock data without a plan for that swap.
+- **`VoiceOrb` component (`apps/web/src/components/voice-orb.tsx`) is a UI shell only** — idle pulse, click-to-open panel, simulated listening animation. It is NOT wired to the Gemini Live API (no WebSocket, no mic capture, no key handling). That is a real, separate integration task roughly the shape of M4 but for Gemini specifically (the BYOK architecture doc's provider list doesn't currently include a real-time voice provider) — decide whether it folds into M4 or becomes its own milestone before building it further.
+- **Next.js 16.2.10 / React 19.2.4** were what `create-next-app@latest` installed at build time — newer than this plan's "Next.js App Router" framing assumed. Conventions checked directly against the bundled docs (`apps/web/node_modules/next/dist/docs/`) rather than assumed from training data; Server/Client Component split and the Tailwind v4 `@theme` CSS-first config are both confirmed current. Re-check bundled docs again if picking this up much later, since the AGENTS.md this scaffold generates explicitly warns this major version has breaking changes versus older training data.
+- **No browser/screenshot tool was available in this environment** to visually confirm the animations render as intended. Verification performed instead: `next build` (0 TS errors), `eslint` (clean), production server returns 200 with correct SSR content and no error markers, no runtime errors in server logs. Actually looking at it in a real browser is still outstanding.
+- **Everything committed directly to `main`**, no feature branch — consistent with how this repo's docs/spec commits were already handled earlier in the session; revisit if the project moves to a PR-based workflow.
 
 ---
 
