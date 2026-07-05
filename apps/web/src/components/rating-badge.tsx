@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 interface RatingBadgeProps {
   value: number;
   tier: string;
-  delta: number;
+  delta?: number;
   provisional?: boolean;
 }
 
@@ -32,7 +32,7 @@ function useCountUp(target: number, duration = 900): number {
 
 export function RatingBadge({ value, tier, delta, provisional }: RatingBadgeProps) {
   const displayed = useCountUp(value);
-  const positive = delta >= 0;
+  const positive = (delta ?? 0) >= 0;
 
   return (
     <div className="glass flex items-center justify-between rounded-2xl px-5 py-4">
@@ -48,19 +48,21 @@ export function RatingBadge({ value, tier, delta, provisional }: RatingBadgeProp
           <span className="text-sm text-ink-muted">{tier}</span>
         </div>
       </div>
-      <motion.div
-        initial={{ opacity: 0, y: -4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 0.4 }}
-        className={`tabular rounded-full px-3 py-1 text-sm font-medium ${
-          positive
-            ? "bg-rating-up/10 text-rating-up"
-            : "bg-rating-down/10 text-rating-down"
-        }`}
-      >
-        {positive ? "+" : ""}
-        {delta}
-      </motion.div>
+      {delta !== undefined && (
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.4 }}
+          className={`tabular rounded-full px-3 py-1 text-sm font-medium ${
+            positive
+              ? "bg-rating-up/10 text-rating-up"
+              : "bg-rating-down/10 text-rating-down"
+          }`}
+        >
+          {positive ? "+" : ""}
+          {delta}
+        </motion.div>
+      )}
     </div>
   );
 }
