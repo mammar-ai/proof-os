@@ -1163,8 +1163,58 @@ git commit -m "test(web): automated magic-link round-trip against local Supabase
 
 Covers the 4 RLS shapes in `proof-os-schema.sql` (file header, convention 2) with one representative table each, using two real throwaway Supabase Auth users created via the admin API. Tables sharing an already-proven shape (e.g. `checklist_run_items` shares `checklist_items`'s parent-EXISTS pattern) are not re-tested individually — see the comment at the top of the test file for the full mapping.
 
+**A significant bug was found here, in the schema itself, not the test.** The first run of every test in this task failed with `permission denied for table habits` (and similar). Diagnosis against the live instance (`\dp habits`, then `select * from pg_default_acl`) showed current Supabase default-ACL policy restricts `anon`, `authenticated`, **and `service_role`** to TRUNCATE/REFERENCES/TRIGGER/MAINTAIN only on any table created by the `postgres` role — no SELECT/INSERT/UPDATE/DELETE. This is the "new cloud default" `auto_expose_new_tables` comment in `supabase/config.toml`'s `[api]` section refers to. **RLS policies alone do not grant table access** — Postgres requires an explicit `GRANT` before a policy is ever evaluated. `0001_init.sql` created RLS policies for every table but never granted the underlying table privileges (except `ai_provider_configs`, which already had a deliberate column-restricted grant). Fixed with a new migration:
+
 **Files:**
+- Create: `supabase/migrations/0003_grant_data_api_privileges.sql`
+- Modify: `proof-os-schema.sql` (append the same grants, in the same two spots — after the RLS section for tables, after the VIEWS section for views, since `GRANT` needs the target to already exist, unlike the earlier trigger function)
+- Modify: `apps/api/test/jest-e2e.json` (add `"setupFiles": ["dotenv/config"]` — this test doesn't boot the Nest app, so `@nestjs/config`'s dotenv loading never triggers, and `SUPABASE_SERVICE_ROLE_KEY` would read as undefined)
 - Test: `apps/api/test/rls/rls.e2e-spec.ts`
+
+- [ ] **Step 0: Fix the grants**
+
+`supabase/migrations/0003_grant_data_api_privileges.sql`:
+
+```sql
+-- Owner-CRUD tables: full CRUD to authenticated (RLS FOR ALL policies
+-- restrict every action to the owning row).
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  users, user_settings,
+  checklists, checklist_items, checklist_runs, checklist_run_items,
+  habits, habit_logs,
+  metric_definitions, metric_entries,
+  decision_entries, decision_reviews,
+  weekly_reviews
+TO authenticated;
+
+-- Global, read-only checklist template library.
+GRANT SELECT ON checklist_templates, checklist_template_items TO authenticated;
+
+-- Owner-READ system-computed tables: authenticated gets SELECT only
+-- (also enforced at the RLS layer); service_role is the sole writer.
+GRANT SELECT ON
+  rating_state, rating_history,
+  user_streaks, streak_freezes,
+  ai_review_sessions, week_cards, ai_insights, receipts, notification_outbox
+TO authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  rating_state, rating_history,
+  user_streaks, streak_freezes,
+  ai_review_sessions, week_cards, ai_insights, receipts, notification_outbox
+TO service_role;
+
+-- ai_provider_configs already has a column-restricted SELECT grant for
+-- authenticated (encrypted_key must never be client-readable). service_role
+-- is the sole writer.
+GRANT SELECT, INSERT, UPDATE, DELETE ON ai_provider_configs TO service_role;
+
+-- Views: same restriction applies to views as tables.
+GRANT SELECT ON docket, decision_calibration, habit_completion_7d, rating_current
+TO authenticated;
+```
+
+Apply with `supabase db reset`, then add `"setupFiles": ["dotenv/config"]` to `apps/api/test/jest-e2e.json` (install `dotenv` as a devDependency of `apps/api` first: `pnpm --filter @proof-os/api add -D dotenv`).
 
 - [ ] **Step 1: Write the test**
 

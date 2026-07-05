@@ -1242,6 +1242,59 @@ CREATE POLICY ai_provider_configs_owner_select ON ai_provider_configs
 
 
 -- ============================================================================
+-- DATA API PRIVILEGE GRANTS
+-- ============================================================================
+-- RLS policies alone do NOT grant table access -- Postgres requires an
+-- explicit GRANT before any policy is ever evaluated. Current Supabase
+-- default-ACL policy (visible via `select * from pg_default_acl`) restricts
+-- anon, authenticated, AND service_role to TRUNCATE/REFERENCES/TRIGGER/
+-- MAINTAIN only on tables created by the `postgres` role -- this is the
+-- "new cloud default" referenced in supabase/config.toml's [api] section
+-- (auto_expose_new_tables). Every RLS-enabled table above needs a GRANT
+-- matching its RLS shape. RLS remains the real gatekeeper for row-level
+-- access: an owner-READ table granting SELECT to authenticated is still
+-- blocked from returning a row it doesn't own, because its policy is FOR
+-- SELECT only, and Postgres RLS defaults to deny for any action with no
+-- applicable policy.
+
+-- Owner-CRUD: the client reads and writes these directly (file header,
+-- convention 2); RLS policies (already FOR ALL) restrict every action to
+-- the owning row.
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  users, user_settings,
+  checklists, checklist_items, checklist_runs, checklist_run_items,
+  habits, habit_logs,
+  metric_definitions, metric_entries,
+  decision_entries, decision_reviews,
+  weekly_reviews
+TO authenticated;
+
+-- Global, read-only checklist template library.
+GRANT SELECT ON checklist_templates, checklist_template_items TO authenticated;
+
+-- Owner-READ system-computed tables: authenticated gets SELECT only (also
+-- enforced at the RLS layer); service_role is the sole writer and needs
+-- full CRUD -- it bypasses RLS but still requires the underlying GRANT.
+GRANT SELECT ON
+  rating_state, rating_history,
+  user_streaks, streak_freezes,
+  ai_review_sessions, week_cards, ai_insights, receipts, notification_outbox
+TO authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  rating_state, rating_history,
+  user_streaks, streak_freezes,
+  ai_review_sessions, week_cards, ai_insights, receipts, notification_outbox
+TO service_role;
+
+-- ai_provider_configs already has a column-restricted SELECT grant for
+-- authenticated above (encrypted_key must never be client-readable, even at
+-- the column level, so it is deliberately excluded from the blanket
+-- owner-READ grant). service_role is the sole writer.
+GRANT SELECT, INSERT, UPDATE, DELETE ON ai_provider_configs TO service_role;
+
+
+-- ============================================================================
 -- VIEWS
 -- ============================================================================
 -- All views use security_invoker (PostgreSQL 15+) so the querying user's RLS
@@ -1331,6 +1384,14 @@ SELECT
   END AS tier,
   rs.updated_at
 FROM rating_state rs;
+
+-- Views inherit RLS from their underlying tables via security_invoker, but
+-- the view itself is still a distinct relation subject to the same
+-- default-ACL restriction as the tables above -- must come after CREATE
+-- VIEW, unlike table grants, since a view has to exist before it can be
+-- granted on.
+GRANT SELECT ON docket, decision_calibration, habit_completion_7d, rating_current
+TO authenticated;
 
 -- ============================================================================
 -- END OF SCHEMA
