@@ -1,5 +1,6 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { SupabaseAuthGuard, AuthenticatedUser } from '../auth/supabase-auth.guard';
+import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
+import type { AuthenticatedUser } from '../auth/supabase-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 
 @Controller('users')

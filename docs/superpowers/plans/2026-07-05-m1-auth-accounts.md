@@ -913,7 +913,8 @@ export const CurrentUser = createParamDecorator(
 
 ```ts
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { SupabaseAuthGuard, AuthenticatedUser } from '../auth/supabase-auth.guard';
+import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
+import type { AuthenticatedUser } from '../auth/supabase-auth.guard'; // must be `import type` -- a value import of an interface used only in a decorated method signature fails `tsc` (not caught by ts-jest) under this project's isolatedModules + emitDecoratorMetadata
 import { CurrentUser } from '../auth/current-user.decorator';
 
 @Controller('users')
