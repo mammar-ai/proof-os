@@ -75,7 +75,7 @@
 
 **Context:** Read all four files in full first. `stats.ts` currently exports `stdev`, `detectsNewMax`, `longestRun`. `receipts.service.ts`'s `evaluate()` has two loops (metrics for new-max, habits for personal-record) sharing three private helpers: `alreadyFiredFor`, `underMonthlyCap`, `insertReceipt`. Adding a *second* metric-level rule means a metric could now fire both new-max and trend-crossing referencing the *same* day's entry as evidence — `alreadyFiredFor` currently has no `kind` filter, so once trend-crossing exists, a new-max receipt firing today would cause `alreadyFiredFor` to also (wrongly) report trend-crossing as "already fired" for that same entry, and vice versa. This step fixes that as part of adding the second rule, not as an afterthought.
 
-- [ ] **Step 1: Write the failing unit tests for `detectsTrendCrossing`**
+- [x] **Step 1: Write the failing unit tests for `detectsTrendCrossing`**
 
 Modify `apps/api/src/modules/receipts/stats.spec.ts` — add at the end of the file:
 
@@ -120,12 +120,12 @@ describe('detectsTrendCrossing', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd apps/api && pnpm test -- stats.spec` (or `corepack pnpm test -- stats.spec`)
 Expected: FAIL — `detectsTrendCrossing` is not exported from `./stats`.
 
-- [ ] **Step 3: Implement `detectsTrendCrossing` in `stats.ts`**
+- [x] **Step 3: Implement `detectsTrendCrossing` in `stats.ts`**
 
 Modify `apps/api/src/modules/receipts/stats.ts` — add at the end of the file:
 
@@ -194,12 +194,12 @@ export function detectsTrendCrossing(entries: { date: string; value: number }[],
 }
 ```
 
-- [ ] **Step 4: Run the unit tests to verify they pass**
+- [x] **Step 4: Run the unit tests to verify they pass**
 
 Run: `cd apps/api && pnpm test -- stats.spec`
 Expected: PASS (all `stats.spec.ts` tests, including the 4 new ones).
 
-- [ ] **Step 5: Fix `alreadyFiredFor` to be kind-scoped**
+- [x] **Step 5: Fix `alreadyFiredFor` to be kind-scoped**
 
 Modify `apps/api/src/modules/receipts/receipts.service.ts` — change the `alreadyFiredFor` method's signature and query:
 
@@ -289,7 +289,7 @@ And `insertReceipt`'s `sourceType` parameter type:
   ): Promise<ReceiptRecord> {
 ```
 
-- [ ] **Step 6: Wire `detectsTrendCrossing` into `evaluate()`**
+- [x] **Step 6: Wire `detectsTrendCrossing` into `evaluate()`**
 
 Modify `apps/api/src/modules/receipts/receipts.service.ts` — update the import line:
 
@@ -340,7 +340,7 @@ Inside the existing `for (const metric of metrics ?? [])` loop, after the existi
       }
 ```
 
-- [ ] **Step 7: Write the failing e2e test**
+- [x] **Step 7: Write the failing e2e test**
 
 Modify `apps/api/test/receipts.e2e-spec.ts` — add a new test inside the existing `describe` block:
 
@@ -425,17 +425,17 @@ Modify `apps/api/test/receipts.e2e-spec.ts` — add a new test inside the existi
   });
 ```
 
-- [ ] **Step 8: Run it to verify it fails, then implement is already done — verify it passes**
+- [x] **Step 8: Run it to verify it fails, then implement is already done — verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- receipts.e2e-spec`
 Expected: PASS — Step 6 already implemented the wiring, so this should go straight to green (this is the one step in this task where implementation preceded the e2e test, since the e2e test exercises the already-unit-tested pure function through the full stack; if it fails, debug against the unit-tested `detectsTrendCrossing` behavior first before assuming the wiring is wrong).
 
-- [ ] **Step 9: Run the full apps/api suite to confirm nothing else broke**
+- [x] **Step 9: Run the full apps/api suite to confirm nothing else broke**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all existing suites still green, including the pre-existing Receipts tests (which never fire trend_crossing and so are unaffected by this addition).
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add apps/api/src/modules/receipts/stats.ts apps/api/src/modules/receipts/stats.spec.ts apps/api/src/modules/receipts/receipts.service.ts apps/api/test/receipts.e2e-spec.ts

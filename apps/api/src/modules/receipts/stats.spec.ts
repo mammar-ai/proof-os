@@ -1,4 +1,4 @@
-import { stdev, detectsNewMax, longestRun } from './stats';
+import { stdev, detectsNewMax, longestRun, detectsTrendCrossing } from './stats';
 
 describe('stdev', () => {
   it('computes population standard deviation', () => {
@@ -49,5 +49,42 @@ describe('longestRun', () => {
     const result = longestRun(dates, '2026-01-10');
     expect(result.current).toBe(0);
     expect(result.best).toBe(3);
+  });
+});
+
+function makeEntries(count: number, value: number, startDaysAgo: number, asOfIso = '2026-04-01T00:00:00Z') {
+  const out: { date: string; value: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const daysAgo = startDaysAgo - i;
+    const d = new Date(asOfIso);
+    d.setUTCDate(d.getUTCDate() - daysAgo);
+    out.push({ date: d.toISOString().slice(0, 10), value });
+  }
+  return out;
+}
+
+describe('detectsTrendCrossing', () => {
+  const asOf = '2026-04-01';
+
+  it('fires when the trailing 7-day mean sustains a >= 0.75 sigma crossing above the trailing 90-day mean for 3 days', () => {
+    const baseline = makeEntries(80, 10, 89); // days -89..-10, value 10
+    const elevated = makeEntries(10, 20, 9); // days -9..0, value 20 -- a large, unambiguous jump
+    expect(detectsTrendCrossing([...baseline, ...elevated], asOf)).toBe(true);
+  });
+
+  it('does not fire when the elevation only lasts 1 day (not sustained 3)', () => {
+    const baseline = makeEntries(89, 10, 89); // days -89..-1
+    const elevated = makeEntries(1, 20, 0); // just today
+    expect(detectsTrendCrossing([...baseline, ...elevated], asOf)).toBe(false);
+  });
+
+  it('does not fire on a flat series with no real elevation', () => {
+    const flat = makeEntries(90, 10, 89);
+    expect(detectsTrendCrossing(flat, asOf)).toBe(false);
+  });
+
+  it('does not fire with fewer than 10 entries in the trailing 90-day window', () => {
+    const sparse = makeEntries(5, 20, 4);
+    expect(detectsTrendCrossing(sparse, asOf)).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { todayKeyInTimezone } from '../ring/date-window';
-import { detectsNewMax, longestRun } from './stats';
+import { detectsNewMax, longestRun, detectsTrendCrossing, TREND_SUSTAIN_DAYS } from './stats';
 
 export interface ReceiptRecord {
   id: string;
@@ -94,29 +94,76 @@ export class ReceiptsService {
       if (latest.entry_date !== today) continue; // no new log today -- nothing new to report
 
       const values = entries.map((e) => Number(e.value));
-      if (!detectsNewMax(values)) continue;
+      // NOTE: this is an `if` block, not an early `continue`, deliberately --
+      // a metric can independently qualify for new-max AND trend-crossing on
+      // the same day's entry (proven by the e2e test asserting both kinds
+      // fire together), and a metric can ALSO qualify for trend-crossing
+      // alone when new-max does not fire (e.g. a sustained-but-flat
+      // elevation that never beats the all-time max). An early `continue`
+      // here would wrongly skip the trend-crossing check below whenever
+      // new-max didn't fire.
+      if (detectsNewMax(values)) {
+        const alreadyFired = await this.alreadyFiredFor(userId, '90_day_max', 'metric', metric.id, {
+          type: 'metric_entry',
+          id: latest.id,
+        });
+        if (!alreadyFired) {
+          const withinCap = await this.underMonthlyCap(userId, 'metric', metric.id, now);
+          if (withinCap) {
+            const priorMax = Math.max(...values.slice(0, -1));
+            const pctAbove = ((Number(latest.value) - priorMax) / priorMax) * 100;
 
-      const alreadyFired = await this.alreadyFiredFor(userId, 'metric', metric.id, {
-        type: 'metric_entry',
-        id: latest.id,
-      });
-      if (alreadyFired) continue;
+            const receipt = await this.insertReceipt(userId, {
+              kind: '90_day_max',
+              headline: `${metric.name}: highest entry in 90 days`,
+              mathDetail: `${pctAbove.toFixed(1)}% above the previous max, logged ${latest.entry_date}`,
+              evidenceRefs: [{ type: 'metric_entry', id: latest.id }],
+              sourceType: 'metric',
+              sourceId: metric.id,
+            });
+            fired.push(receipt);
+          }
+        }
+      }
 
-      const withinCap = await this.underMonthlyCap(userId, 'metric', metric.id, now);
-      if (!withinCap) continue;
+      // Trend crossing needs an extra (TREND_SUSTAIN_DAYS - 1) days of
+      // history beyond the 90-day window, since the sustain check
+      // independently computes a full trailing-90-day window ending on each
+      // of the last 3 days -- reusing the new-max query's narrower window
+      // would silently truncate the 2 earlier days' 90-day baselines.
+      const { data: trendEntries } = await client
+        .from('metric_entries')
+        .select('id, entry_date, value')
+        .eq('metric_definition_id', metric.id)
+        .gte('entry_date', daysAgoIso(now, WINDOW_DAYS + TREND_SUSTAIN_DAYS - 1))
+        .order('entry_date', { ascending: true });
 
-      const priorMax = Math.max(...values.slice(0, -1));
-      const pctAbove = ((Number(latest.value) - priorMax) / priorMax) * 100;
-
-      const receipt = await this.insertReceipt(userId, {
-        kind: '90_day_max',
-        headline: `${metric.name}: highest entry in 90 days`,
-        mathDetail: `${pctAbove.toFixed(1)}% above the previous max, logged ${latest.entry_date}`,
-        evidenceRefs: [{ type: 'metric_entry', id: latest.id }],
-        sourceType: 'metric',
-        sourceId: metric.id,
-      });
-      fired.push(receipt);
+      if (trendEntries && trendEntries.length > 0) {
+        const latestTrendEntry = trendEntries[trendEntries.length - 1];
+        if (latestTrendEntry.entry_date === today) {
+          const points = trendEntries.map((e) => ({ date: e.entry_date, value: Number(e.value) }));
+          if (detectsTrendCrossing(points, today)) {
+            const alreadyFiredTrend = await this.alreadyFiredFor(userId, 'trend_crossing', 'metric', metric.id, {
+              type: 'metric_entry',
+              id: latestTrendEntry.id,
+            });
+            if (!alreadyFiredTrend) {
+              const withinCapTrend = await this.underMonthlyCap(userId, 'metric', metric.id, now);
+              if (withinCapTrend) {
+                const trendReceipt = await this.insertReceipt(userId, {
+                  kind: 'trend_crossing',
+                  headline: `${metric.name}: trending up`,
+                  mathDetail: `Trailing 7-day average has been running hot above your 90-day baseline for 3 days running`,
+                  evidenceRefs: [{ type: 'metric_entry', id: latestTrendEntry.id }],
+                  sourceType: 'metric',
+                  sourceId: metric.id,
+                });
+                fired.push(trendReceipt);
+              }
+            }
+          }
+        }
+      }
     }
 
     const { data: habits } = await client.from('habits').select('id, name').eq('user_id', userId);
@@ -141,7 +188,7 @@ export class ReceiptsService {
       const priorBest = longestRun(dates.slice(0, -current || undefined), today).best;
       if (current === 0 || current < best || current <= priorBest) continue;
 
-      const alreadyFired = await this.alreadyFiredFor(userId, 'habit', habit.id, {
+      const alreadyFired = await this.alreadyFiredFor(userId, 'personal_record', 'habit', habit.id, {
         type: 'habit_log',
         id: lastLog.id,
       });
@@ -192,7 +239,8 @@ export class ReceiptsService {
 
   private async alreadyFiredFor(
     userId: string,
-    sourceType: 'metric' | 'habit',
+    kind: string,
+    sourceType: 'metric' | 'habit' | 'checklist',
     sourceId: string,
     evidenceRef: { type: string; id: string },
   ): Promise<boolean> {
@@ -208,10 +256,18 @@ export class ReceiptsService {
     // instance that the array form errors and is silently swallowed here
     // (leaving `alreadyFiredFor` always returning false), while this string
     // form works.
+    //
+    // `kind` is now part of the match: adding a second metric-level rule
+    // (trend crossing, alongside new-90-day-max) means two different rule
+    // types can reference the SAME day's entry as evidence -- without a
+    // `kind` filter, one rule firing would make `alreadyFiredFor` wrongly
+    // report the OTHER rule as already-fired too, since both would match on
+    // (user, source_type, source_id, evidence_ref) alone.
     const { data, error } = await this.supabase.client
       .from('receipts')
       .select('id')
       .eq('user_id', userId)
+      .eq('kind', kind)
       .eq('source_type', sourceType)
       .eq('source_id', sourceId)
       .contains('evidence_refs', JSON.stringify([evidenceRef]))
@@ -222,7 +278,7 @@ export class ReceiptsService {
 
   private async underMonthlyCap(
     userId: string,
-    sourceType: 'metric' | 'habit',
+    sourceType: 'metric' | 'habit' | 'checklist',
     sourceId: string,
     now: Date,
   ): Promise<boolean> {
@@ -243,7 +299,7 @@ export class ReceiptsService {
       headline: string;
       mathDetail: string;
       evidenceRefs: { type: string; id: string }[];
-      sourceType: 'metric' | 'habit';
+      sourceType: 'metric' | 'habit' | 'checklist';
       sourceId: string;
     },
   ): Promise<ReceiptRecord> {

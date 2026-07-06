@@ -288,4 +288,94 @@ describe('Receipts (e2e, live local Supabase)', () => {
     expect(res.body[0].evidenceRefs).toHaveLength(1);
     expect(res.body[0].evidenceRefs[0].type).toBe('habit_log');
   });
+
+  it('fires a trend-crossing receipt when a metric sustains a genuine 3-day upward crossing', async () => {
+    const { userId, accessToken } = await createSignedInUser(admin, `receipt-trend-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+
+    const { data: metric } = await admin
+      .from('metric_definitions')
+      .insert({ user_id: userId, name: 'Deep work hours', unit: 'hours' })
+      .select('id')
+      .single();
+
+    // 80 baseline days at 10, then 10 elevated days at 20 -- ending today.
+    // Mirrors stats.spec.ts's unit-tested scenario, run here against the
+    // real evaluate() endpoint and real Postgres rows.
+    for (let i = 0; i < 80; i++) {
+      await admin.from('metric_entries').insert({
+        metric_definition_id: metric!.id,
+        entry_date: daysAgo(89 - i),
+        value: 10,
+      });
+    }
+    for (let i = 0; i < 10; i++) {
+      await admin.from('metric_entries').insert({
+        metric_definition_id: metric!.id,
+        entry_date: daysAgo(9 - i),
+        value: 20,
+      });
+    }
+
+    const res = await request(app.getHttpServer())
+      .get('/receipts/evaluate')
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(200);
+    const trendReceipt = res.body.find((r: { kind: string }) => r.kind === 'trend_crossing');
+    expect(trendReceipt).toBeTruthy();
+    expect(trendReceipt.evidenceRefs).toHaveLength(1);
+    expect(trendReceipt.evidenceRefs[0].type).toBe('metric_entry');
+  });
+
+  it('does not confuse a trend-crossing receipt with a new-max receipt on the same metric (kind-scoped dedupe)', async () => {
+    const { userId, accessToken } = await createSignedInUser(admin, `receipt-both-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+
+    const { data: metric } = await admin
+      .from('metric_definitions')
+      .insert({ user_id: userId, name: 'Sales calls', unit: 'count' })
+      .select('id')
+      .single();
+
+    // A genuine new-max AND a genuine sustained trend crossing on the same
+    // today's entry: 80 flat days at 10, then 9 sustained days at 20
+    // (establishes the 3-day trend crossing baseline), then today spikes to
+    // 40 -- comfortably above both the 90-day-mixed-window sigma bar (new-max)
+    // and the trailing-7-day mean (trend crossing). A smoothly-increasing
+    // ramp was tried first and rejected: mixing 80 flat + 9 rising values
+    // inflates the 90-day sigma enough that a ramp ending only 1 unit above
+    // its own second-highest value doesn't actually clear detectsNewMax's
+    // 0.5-sigma bar -- verified by hand and by this test failing under that
+    // construction before switching to a flat elevated plateau + a sharp spike.
+    for (let i = 0; i < 80; i++) {
+      await admin.from('metric_entries').insert({
+        metric_definition_id: metric!.id,
+        entry_date: daysAgo(89 - i),
+        value: 10,
+      });
+    }
+    for (let i = 0; i < 9; i++) {
+      await admin.from('metric_entries').insert({
+        metric_definition_id: metric!.id,
+        entry_date: daysAgo(9 - i),
+        value: 20,
+      });
+    }
+    await admin.from('metric_entries').insert({
+      metric_definition_id: metric!.id,
+      entry_date: daysAgo(0),
+      value: 40,
+    });
+
+    const res = await request(app.getHttpServer())
+      .get('/receipts/evaluate')
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(200);
+    const kinds = res.body.map((r: { kind: string }) => r.kind).sort();
+    // Both rules fire independently on the same day's entry -- neither
+    // wrongly suppresses the other via alreadyFiredFor's dedupe.
+    expect(kinds).toEqual(['90_day_max', 'trend_crossing']);
+  });
 });
