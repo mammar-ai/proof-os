@@ -475,7 +475,7 @@ git commit -m "feat(api): add citation verification, checking both row ownership
 
 **Context:** The extraction schema is proof-os-ai-architecture.md §5.1's exact JSON Schema, reproduced below. Read `apps/api/src/modules/ai/checklist-draft-schema.ts` first for the exact zod-schema-alongside-json-schema convention this file follows.
 
-- [ ] **Step 1: Write the schema file**
+- [x] **Step 1: Write the schema file**
 
 Create `apps/api/src/modules/ai/weekly-review-schema.ts`:
 
@@ -532,7 +532,7 @@ export const WeeklyReviewDraftSchema = z.object({
 export type WeeklyReviewDraft = z.infer<typeof WeeklyReviewDraftSchema>;
 ```
 
-- [ ] **Step 2: Write the service**
+- [x] **Step 2: Write the service**
 
 Create `apps/api/src/modules/ai/weekly-review.service.ts`:
 
@@ -705,7 +705,7 @@ export class WeeklyReviewService {
 }
 ```
 
-- [ ] **Step 3: Write the controller**
+- [x] **Step 3: Write the controller**
 
 Create `apps/api/src/modules/ai/weekly-review.controller.ts`:
 
@@ -746,11 +746,11 @@ export class WeeklyReviewController {
 }
 ```
 
-- [ ] **Step 4: Wire into `app.module.ts`**
+- [x] **Step 4: Wire into `app.module.ts`**
 
 Modify `apps/api/src/app.module.ts` — add `WeeklyReviewController` to `controllers` and `WeeklyReviewService`/`ConversationService`/`CitationVerificationService` to `providers`, matching the existing registration pattern.
 
-- [ ] **Step 5: Write the live e2e test**
+- [x] **Step 5: Write the live e2e test**
 
 Create `apps/api/test/weekly-review.e2e-spec.ts`:
 
@@ -828,17 +828,17 @@ describe('Weekly review AI interview (e2e, no key connected)', () => {
 });
 ```
 
-- [ ] **Step 6: Run it to verify it passes**
+- [x] **Step 6: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- weekly-review.e2e-spec`
 Expected: PASS (2/2). Note the manifest builder's placeholder `metrics` query (Step 2) is dead code left in deliberately with a `void metrics;` guard to avoid an unused-variable error while making clear the real fetch is the `metricDefs`-based one below it — if this reads as awkward during implementation, remove the placeholder query entirely and go straight to the `metricDefs` fetch; either is fine, but don't ship a query whose result is silently discarded without an explanation of why (that exact silent-discard shape is this project's most common bug class).
 
-- [ ] **Step 7: Run the full apps/api suite**
+- [x] **Step 7: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all green.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/api/src/modules/ai/weekly-review-schema.ts apps/api/src/modules/ai/weekly-review.service.ts apps/api/src/modules/ai/weekly-review.controller.ts apps/api/src/app.module.ts apps/api/test/weekly-review.e2e-spec.ts

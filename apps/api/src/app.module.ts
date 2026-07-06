@@ -15,6 +15,10 @@ import { ProviderConfigController } from './modules/ai/provider-config.controlle
 import { ProviderConfigService } from './modules/ai/provider-config.service';
 import { ChecklistDraftController } from './modules/ai/checklist-draft.controller';
 import { ChecklistDraftService } from './modules/ai/checklist-draft.service';
+import { WeeklyReviewController } from './modules/ai/weekly-review.controller';
+import { WeeklyReviewService } from './modules/ai/weekly-review.service';
+import { ConversationService } from './modules/ai/conversation.service';
+import { CitationVerificationService } from './modules/ai/citation-verification.service';
 import { ReceiptsController } from './modules/receipts/receipts.controller';
 import { ReceiptsService } from './modules/receipts/receipts.service';
 import { DispatcherService } from './modules/notifications/dispatcher.service';
@@ -34,6 +38,7 @@ import { AccountService } from './modules/account/account.service';
     GradingController,
     ProviderConfigController,
     ChecklistDraftController,
+    WeeklyReviewController,
     ReceiptsController,
     NotificationsController,
     AccountController,
@@ -46,6 +51,9 @@ import { AccountService } from './modules/account/account.service';
     EncryptionService,
     ProviderConfigService,
     ChecklistDraftService,
+    WeeklyReviewService,
+    ConversationService,
+    CitationVerificationService,
     ReceiptsService,
     DispatcherService,
     NotificationsService,
