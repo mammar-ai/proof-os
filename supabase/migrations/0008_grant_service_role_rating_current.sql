@@ -1,0 +1,13 @@
+-- ============================================================================
+-- FIX: rating_current never got a service_role grant. Every prior reader of
+-- this view was apps/web's user-scoped client under RLS (the "owner-CRUD
+-- reads of system-computed views" split in CLAUDE.md), so this went
+-- unnoticed until Milestone 5's onboarding e2e test read it via the
+-- service-role admin client to assert the seed decision's grade actually
+-- moved the rating -- the same recurring missing-GRANT class already hit
+-- twice before (see 0003/0005), now on a view instead of a table. Grant only
+-- what's actually touched by service_role today, matching the "grant only
+-- roles that touch it" convention -- docket/decision_calibration/
+-- habit_completion_7d have no service_role reader yet.
+-- ============================================================================
+GRANT SELECT ON rating_current TO service_role;
