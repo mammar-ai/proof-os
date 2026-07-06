@@ -240,6 +240,11 @@ CREATE TABLE user_settings (
   -- The "ring expiring within 3 hours" push is OPT-IN, hence default FALSE.
   ring_expiry_push_enabled BOOLEAN NOT NULL DEFAULT FALSE,
 
+  -- Per-user muted template keys (M6). Checked by every producer before
+  -- inserting an outbox row for that key -- muting verdict-due pushes never
+  -- touches review pushes, per the experience doc's per-trigger mute rule.
+  muted_templates TEXT[] NOT NULL DEFAULT '{}',
+
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

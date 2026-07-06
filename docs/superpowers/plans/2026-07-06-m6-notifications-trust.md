@@ -65,7 +65,7 @@
 - Create: `supabase/migrations/0012_notification_mutes.sql`
 - Modify: `proof-os-schema.sql`
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 Create `supabase/migrations/0012_notification_mutes.sql`:
 
@@ -84,12 +84,12 @@ ALTER TABLE user_settings
   ADD COLUMN muted_templates TEXT[] NOT NULL DEFAULT '{}';
 ```
 
-- [ ] **Step 2: Apply it to the running local Supabase instance**
+- [x] **Step 2: Apply it to the running local Supabase instance**
 
 Run: `docker exec -i supabase_db_proof-os psql -U postgres -d postgres < supabase/migrations/0012_notification_mutes.sql`
 Expected: `ALTER TABLE`, no errors. (No new GRANT needed — this is a column on an already-fully-granted table, per this project's established "GRANTs are table-level" understanding.)
 
-- [ ] **Step 3: Fold into the canonical schema file**
+- [x] **Step 3: Fold into the canonical schema file**
 
 In `proof-os-schema.sql`, find `notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,` in the `user_settings` table and add directly after the `ring_expiry_push_enabled` line:
 
@@ -100,7 +100,7 @@ In `proof-os-schema.sql`, find `notifications_enabled BOOLEAN NOT NULL DEFAULT T
   muted_templates TEXT[] NOT NULL DEFAULT '{}',
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add supabase/migrations/0012_notification_mutes.sql proof-os-schema.sql
