@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { OnboardingStep } from "@/lib/onboarding-validation";
+import { setOnboardingStep } from "@/lib/actions/onboarding";
 import { StepArchetype } from "./step-archetype";
 import { StepConnectAi } from "./step-connect-ai";
 import { StepVerdictZero } from "./step-verdict-zero";
@@ -18,14 +19,24 @@ export function OnboardingFlow({ initialStep }: { initialStep: OnboardingStep })
   const [microDecisionId, setMicroDecisionId] = useState<string | undefined>(undefined);
   const [checklistId, setChecklistId] = useState<string | undefined>(undefined);
 
+  // Persisted best-effort, not awaited: the local step transition should feel
+  // instant, and even if this write silently fails, resolveResumeStep's
+  // derived-state fallback still resumes correctly (just less precisely) --
+  // this is a durability nicety, not a step this flow's correctness depends
+  // on.
+  function goTo(next: OnboardingStep) {
+    setStep(next);
+    void setOnboardingStep(next);
+  }
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-5 py-10">
-      {step === "archetype" && <StepArchetype onDone={() => setStep("connect-ai")} />}
+      {step === "archetype" && <StepArchetype onDone={() => goTo("connect-ai")} />}
       {step === "connect-ai" && (
         <StepConnectAi
           onDone={(connected) => {
             setHasProviderConfig(connected);
-            setStep("verdict-zero");
+            goTo("verdict-zero");
           }}
         />
       )}
@@ -33,17 +44,17 @@ export function OnboardingFlow({ initialStep }: { initialStep: OnboardingStep })
         <StepVerdictZero
           onDone={(id) => {
             setSeedDecisionId(id);
-            setStep("constitution");
+            goTo("constitution");
           }}
         />
       )}
-      {step === "constitution" && <StepConstitution onDone={() => setStep("live-wire")} />}
+      {step === "constitution" && <StepConstitution onDone={() => goTo("live-wire")} />}
       {step === "live-wire" && (
         <StepLiveWire
           onDone={(liveWireId, microId) => {
             setLiveWireDecisionId(liveWireId);
             setMicroDecisionId(microId);
-            setStep("checklist");
+            goTo("checklist");
           }}
         />
       )}
@@ -52,7 +63,7 @@ export function OnboardingFlow({ initialStep }: { initialStep: OnboardingStep })
           hasProviderConfig={hasProviderConfig}
           onDone={(id) => {
             setChecklistId(id);
-            setStep("receipt");
+            goTo("receipt");
           }}
         />
       )}

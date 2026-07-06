@@ -7,6 +7,7 @@ const emptyState: OnboardingState = {
   hasLiveWireDecision: false,
   hasChecklist: false,
   onboardingCompletedAt: null,
+  persistedStep: null,
 };
 
 describe("resolveResumeStep", () => {
@@ -73,6 +74,46 @@ describe("resolveResumeStep", () => {
         onboardingCompletedAt: "2026-07-06T00:00:00Z",
       }),
     ).toBe("done");
+  });
+
+  it("uses the persisted step as authoritative when present, overriding the derived-state guess", () => {
+    // Derived state alone would suggest "constitution" (has a seed decision,
+    // no live-wire decision yet) -- but the user was actually further along
+    // (already on "checklist") and reloaded mid-step; the persisted step
+    // must win.
+    const state: OnboardingState = {
+      hasArchetype: true,
+      hasSeedDecision: true,
+      hasLiveWireDecision: false,
+      hasChecklist: false,
+      onboardingCompletedAt: null,
+      persistedStep: "checklist",
+    };
+    expect(resolveResumeStep(state)).toBe("checklist");
+  });
+
+  it("falls back to the derived-state heuristic when no persisted step exists (pre-migration accounts)", () => {
+    const state: OnboardingState = {
+      hasArchetype: true,
+      hasSeedDecision: true,
+      hasLiveWireDecision: false,
+      hasChecklist: false,
+      onboardingCompletedAt: null,
+      persistedStep: null,
+    };
+    expect(resolveResumeStep(state)).toBe("constitution");
+  });
+
+  it("onboardingCompletedAt still wins over any persisted step", () => {
+    const state: OnboardingState = {
+      hasArchetype: true,
+      hasSeedDecision: true,
+      hasLiveWireDecision: true,
+      hasChecklist: true,
+      onboardingCompletedAt: "2026-01-01T00:00:00Z",
+      persistedStep: "archetype", // stale/irrelevant once actually completed
+    };
+    expect(resolveResumeStep(state)).toBe("done");
   });
 });
 

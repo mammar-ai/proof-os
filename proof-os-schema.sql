@@ -158,6 +158,12 @@ CREATE TABLE users (
   -- its real (possibly sparse) content immediately.
   unlocked_everything_at TIMESTAMPTZ,
 
+  -- Full onboarding resumability (M5 continuation): the exact in-progress
+  -- step, written by the client on every step transition. NULL for accounts
+  -- that started onboarding before this column existed, or haven't started
+  -- -- resolveResumeStep() falls back to its derived-state heuristic then.
+  onboarding_current_step TEXT,
+
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

@@ -14,18 +14,28 @@ export interface OnboardingState {
   hasLiveWireDecision: boolean;
   hasChecklist: boolean;
   onboardingCompletedAt: string | null;
+  /**
+   * The exact step users.onboarding_current_step persisted, when present.
+   * NULL for accounts that started onboarding before this column existed --
+   * resolveResumeStep falls back to the derived-state heuristic below.
+   */
+  persistedStep: OnboardingStep | null;
 }
 
 /**
- * Derives which onboarding step to resume at from already-persisted state,
- * so a reload mid-flow does not restart from scratch or re-create the seed
- * decision. connect-ai and the Integrity Constitution screen have no
- * persisted completion marker of their own (skipping is a legitimate no-op
- * for connect-ai; the constitution screen is purely informational) -- both
- * resolve from the state of the step immediately after them.
+ * Derives which onboarding step to resume at. The persisted step (written by
+ * the client on every step transition) is authoritative when present, since
+ * it's exact; the derived-state heuristic below (inspecting which records
+ * already exist) is the fallback for accounts that started onboarding before
+ * `users.onboarding_current_step` existed. connect-ai and the Integrity
+ * Constitution screen have no persisted completion marker of their own in
+ * the FALLBACK heuristic (skipping is a legitimate no-op for connect-ai; the
+ * constitution screen is purely informational) -- both resolve from the
+ * state of the step immediately after them in that path only.
  */
 export function resolveResumeStep(state: OnboardingState): OnboardingStep {
   if (state.onboardingCompletedAt) return "done";
+  if (state.persistedStep) return state.persistedStep;
   if (state.hasChecklist) return "receipt";
   if (state.hasLiveWireDecision) return "checklist";
   if (state.hasSeedDecision) return "constitution";

@@ -1110,7 +1110,7 @@ git commit -m "feat(api): vary checklist-drafting AI tone by the user's archetyp
 
 **Context:** Read `apps/web/src/lib/onboarding-validation.ts`, `apps/web/src/lib/actions/onboarding.ts` (specifically `getResumeStep`), and `apps/web/src/components/onboarding/onboarding-flow.tsx` in full first. Today, `resolveResumeStep` derives the resume point purely from which records already exist (archetype set? seed decision exists? etc.) — correct, but coarser than the exact step the user was on. This task adds an authoritative `users.onboarding_current_step` column, written on every step transition, read first (falling back to the existing derived heuristic when null, e.g. for accounts that started onboarding before this column existed).
 
-- [ ] **Step 1: Migration — add `users.onboarding_current_step`**
+- [x] **Step 1: Migration — add `users.onboarding_current_step`**
 
 Create `supabase/migrations/0010_onboarding_current_step.sql`:
 
@@ -1130,12 +1130,12 @@ ALTER TABLE users
   ADD COLUMN onboarding_current_step TEXT;
 ```
 
-- [ ] **Step 2: Apply it to the running local Supabase instance**
+- [x] **Step 2: Apply it to the running local Supabase instance**
 
 Run: `psql postgresql://postgres:postgres@127.0.0.1:54332/postgres -f supabase/migrations/0010_onboarding_current_step.sql`
 Expected: `ALTER TABLE` printed, no errors.
 
-- [ ] **Step 3: Fold into the canonical schema file**
+- [x] **Step 3: Fold into the canonical schema file**
 
 In `proof-os-schema.sql`, find `unlocked_everything_at TIMESTAMPTZ,` (added in M5, in the `users` table) and add directly after it:
 
@@ -1147,7 +1147,7 @@ In `proof-os-schema.sql`, find `unlocked_everything_at TIMESTAMPTZ,` (added in M
   onboarding_current_step TEXT,
 ```
 
-- [ ] **Step 4: Write the failing test for the authoritative resume step**
+- [x] **Step 4: Write the failing test for the authoritative resume step**
 
 Modify `apps/web/test/onboarding-validation.test.ts` — add inside the existing `describe("resolveResumeStep", ...)` block (or create one if the file doesn't already group these tests that way — read the file first to match its existing structure):
 
@@ -1193,12 +1193,12 @@ Modify `apps/web/test/onboarding-validation.test.ts` — add inside the existing
   });
 ```
 
-- [ ] **Step 5: Run it to verify it fails**
+- [x] **Step 5: Run it to verify it fails**
 
 Run: `cd apps/web && pnpm test -- onboarding-validation`
 Expected: FAIL — `OnboardingState` has no `persistedStep` property (TypeScript error) or the new tests fail their assertions.
 
-- [ ] **Step 6: Implement the authoritative check**
+- [x] **Step 6: Implement the authoritative check**
 
 Modify `apps/web/src/lib/onboarding-validation.ts`:
 
@@ -1239,12 +1239,12 @@ export function resolveResumeStep(state: OnboardingState): OnboardingStep {
 }
 ```
 
-- [ ] **Step 7: Run the tests to verify they pass**
+- [x] **Step 7: Run the tests to verify they pass**
 
 Run: `cd apps/web && pnpm test -- onboarding-validation`
 Expected: PASS.
 
-- [ ] **Step 8: Add the persistence action and thread the persisted step through `getResumeStep`**
+- [x] **Step 8: Add the persistence action and thread the persisted step through `getResumeStep`**
 
 Modify `apps/web/src/lib/actions/onboarding.ts` — add a new exported function (place it near `getResumeStep`):
 
@@ -1295,7 +1295,7 @@ export async function getResumeStep(): Promise<OnboardingStep> {
 }
 ```
 
-- [ ] **Step 9: Persist the step on every transition in `OnboardingFlow`**
+- [x] **Step 9: Persist the step on every transition in `OnboardingFlow`**
 
 Modify `apps/web/src/components/onboarding/onboarding-flow.tsx` — add the import and update every `setStep(...)` call site to also fire the persistence call:
 
@@ -1382,17 +1382,17 @@ export function OnboardingFlow({ initialStep }: { initialStep: OnboardingStep })
 }
 ```
 
-- [ ] **Step 10: Run the full apps/web suite and build**
+- [x] **Step 10: Run the full apps/web suite and build**
 
 Run: `pnpm --filter @proof-os/web test && pnpm --filter @proof-os/web build`
 Expected: both clean.
 
-- [ ] **Step 11: Run the existing onboarding e2e test to confirm nothing broke**
+- [x] **Step 11: Run the existing onboarding e2e test to confirm nothing broke**
 
 Run: `cd apps/api && pnpm test:e2e -- onboarding.e2e-spec`
 Expected: PASS (this test drives the onboarding flow's backend actions directly, not through `OnboardingFlow`'s React state, so it's unaffected by this change — confirming this task didn't disturb the existing, unmodified `POST /decisions/:id/grade` path M5 depends on).
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add supabase/migrations/0010_onboarding_current_step.sql proof-os-schema.sql apps/web/src/lib/onboarding-validation.ts apps/web/test/onboarding-validation.test.ts apps/web/src/lib/actions/onboarding.ts apps/web/src/components/onboarding/onboarding-flow.tsx

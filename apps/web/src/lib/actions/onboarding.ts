@@ -309,6 +309,15 @@ export async function completeOnboarding(): Promise<{ ok: boolean; error?: strin
   return { ok: true };
 }
 
+/** Persists the exact in-progress onboarding step on every transition, so a reload resumes precisely -- not just from the coarser derived-state heuristic. */
+export async function setOnboardingStep(step: OnboardingStep): Promise<{ ok: boolean }> {
+  const { supabase, user } = await requireUser();
+  if (!user) return { ok: false };
+
+  const { error } = await supabase.from("users").update({ onboarding_current_step: step }).eq("id", user.id);
+  return { ok: !error };
+}
+
 /** Server-side resume-step resolution, used by /onboarding/page.tsx. */
 export async function getResumeStep(): Promise<OnboardingStep> {
   const { supabase, user } = await requireUser();
@@ -316,7 +325,7 @@ export async function getResumeStep(): Promise<OnboardingStep> {
 
   const { data: profile } = await supabase
     .from("users")
-    .select("archetype, onboarding_completed_at")
+    .select("archetype, onboarding_completed_at, onboarding_current_step")
     .eq("id", user.id)
     .single();
 
@@ -336,6 +345,7 @@ export async function getResumeStep(): Promise<OnboardingStep> {
     hasLiveWireDecision: !!decisions?.some((d) => !d.is_seed && d.stakes_tier === "standard"),
     hasChecklist: (checklistCount ?? 0) > 0,
     onboardingCompletedAt: profile?.onboarding_completed_at ?? null,
+    persistedStep: (profile?.onboarding_current_step as OnboardingStep | null) ?? null,
   };
 
   return resolveResumeStep(state);
