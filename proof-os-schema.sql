@@ -1093,7 +1093,7 @@ CREATE TABLE receipts (
 
   -- Rules-engine metadata: which series triggered this, for the per-metric
   -- monthly rate-limit query.
-  source_type TEXT CHECK (source_type IN ('metric','habit')),
+  source_type TEXT CHECK (source_type IN ('metric','habit','checklist')),
   source_id UUID,                       -- metric_definitions.id or habits.id
 
   fired_at TIMESTAMPTZ NOT NULL DEFAULT now(),

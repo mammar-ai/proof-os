@@ -456,7 +456,7 @@ git commit -m "feat(api): add the Receipts trend-crossing rule and fix a latent 
 
 **Context:** `receipts.source_type` has a `CHECK (source_type IN ('metric','habit'))` constraint — this rule type's source is a checklist, so the constraint needs widening first (a real schema change, not just an app-layer type widening). Read `checklist_runs`' table definition in `proof-os-schema.sql` (search `CREATE TABLE checklist_runs`) first: one row per `(checklist_id, run_date)`, `completed_at` non-null means completed.
 
-- [ ] **Step 1: Migration — widen `receipts.source_type`**
+- [x] **Step 1: Migration — widen `receipts.source_type`**
 
 Create `supabase/migrations/0009_receipts_checklist_source_type.sql`:
 
@@ -473,12 +473,12 @@ ALTER TABLE receipts ADD CONSTRAINT receipts_source_type_check
   CHECK (source_type IN ('metric', 'habit', 'checklist'));
 ```
 
-- [ ] **Step 2: Apply it to the running local Supabase instance**
+- [x] **Step 2: Apply it to the running local Supabase instance**
 
 Run: `psql postgresql://postgres:postgres@127.0.0.1:54332/postgres -f supabase/migrations/0009_receipts_checklist_source_type.sql`
 Expected: `ALTER TABLE` printed twice, no errors. (Check `supabase/config.toml` for the exact local port if `54332` has drifted — CLAUDE.md notes ports are shifted +10 on this machine.)
 
-- [ ] **Step 3: Fold the same change into the canonical schema file**
+- [x] **Step 3: Fold the same change into the canonical schema file**
 
 In `proof-os-schema.sql`, find `source_type TEXT CHECK (source_type IN ('metric','habit'))` and change it to:
 
@@ -486,7 +486,7 @@ In `proof-os-schema.sql`, find `source_type TEXT CHECK (source_type IN ('metric'
   source_type TEXT CHECK (source_type IN ('metric','habit','checklist')),
 ```
 
-- [ ] **Step 4: Write the failing unit tests for `monthlyCompletionRate` and `detectsChecklistPersonalRecord`**
+- [x] **Step 4: Write the failing unit tests for `monthlyCompletionRate` and `detectsChecklistPersonalRecord`**
 
 Modify `apps/api/src/modules/receipts/stats.spec.ts` — add at the end:
 
@@ -550,12 +550,12 @@ describe('detectsChecklistPersonalRecord', () => {
 });
 ```
 
-- [ ] **Step 5: Run to verify it fails**
+- [x] **Step 5: Run to verify it fails**
 
 Run: `cd apps/api && pnpm test -- stats.spec`
 Expected: FAIL — `monthlyCompletionRate`/`detectsChecklistPersonalRecord` not exported.
 
-- [ ] **Step 6: Implement both functions in `stats.ts`**
+- [x] **Step 6: Implement both functions in `stats.ts`**
 
 Modify `apps/api/src/modules/receipts/stats.ts` — add at the end:
 
@@ -642,12 +642,12 @@ export function detectsChecklistPersonalRecord(
 }
 ```
 
-- [ ] **Step 7: Run the unit tests to verify they pass**
+- [x] **Step 7: Run the unit tests to verify they pass**
 
 Run: `cd apps/api && pnpm test -- stats.spec`
 Expected: PASS (all `stats.spec.ts` tests).
 
-- [ ] **Step 8: Wire into `evaluate()`**
+- [x] **Step 8: Wire into `evaluate()`**
 
 Modify `apps/api/src/modules/receipts/receipts.service.ts` — update the import:
 
@@ -708,7 +708,7 @@ After the existing habit loop (`for (const habit of habits ?? []) { ... }`), add
     }
 ```
 
-- [ ] **Step 9: Write the failing e2e test**
+- [x] **Step 9: Write the failing e2e test**
 
 Modify `apps/api/test/receipts.e2e-spec.ts` — add:
 
@@ -769,17 +769,17 @@ Modify `apps/api/test/receipts.e2e-spec.ts` — add:
   });
 ```
 
-- [ ] **Step 10: Run it to verify it passes**
+- [x] **Step 10: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- receipts.e2e-spec`
 Expected: PASS.
 
-- [ ] **Step 11: Run the full apps/api suite**
+- [x] **Step 11: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all green.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add supabase/migrations/0009_receipts_checklist_source_type.sql proof-os-schema.sql apps/api/src/modules/receipts/stats.ts apps/api/src/modules/receipts/stats.spec.ts apps/api/src/modules/receipts/receipts.service.ts apps/api/test/receipts.e2e-spec.ts

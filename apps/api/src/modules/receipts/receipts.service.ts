@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { todayKeyInTimezone } from '../ring/date-window';
-import { detectsNewMax, longestRun, detectsTrendCrossing, TREND_SUSTAIN_DAYS } from './stats';
+import {
+  detectsNewMax,
+  longestRun,
+  detectsTrendCrossing,
+  TREND_SUSTAIN_DAYS,
+  detectsChecklistPersonalRecord,
+} from './stats';
 
 export interface ReceiptRecord {
   id: string;
@@ -206,6 +212,49 @@ export class ReceiptsService {
         sourceId: habit.id,
       });
       fired.push(receipt);
+    }
+
+    const { data: checklists } = await client
+      .from('checklists')
+      .select('id, name, created_at')
+      .eq('user_id', userId)
+      .eq('is_archived', false);
+
+    for (const checklist of checklists ?? []) {
+      const { data: runs } = await client
+        .from('checklist_runs')
+        .select('id, run_date, completed_at')
+        .eq('checklist_id', checklist.id)
+        .not('completed_at', 'is', null)
+        .order('run_date', { ascending: true });
+      if (!runs || runs.length === 0) continue;
+
+      const lastRun = runs[runs.length - 1];
+      if (lastRun.run_date !== today) continue; // no new completion today -- the rate hasn't changed since it last fired
+
+      const completedDates = runs.map((r) => r.run_date);
+      const createdAtKey = String(checklist.created_at).slice(0, 10);
+      const result = detectsChecklistPersonalRecord(completedDates, createdAtKey, today);
+      if (!result.isRecord) continue;
+
+      const alreadyFiredChecklist = await this.alreadyFiredFor(userId, 'checklist_personal_record', 'checklist', checklist.id, {
+        type: 'checklist_run',
+        id: lastRun.id,
+      });
+      if (alreadyFiredChecklist) continue;
+
+      const withinCapChecklist = await this.underMonthlyCap(userId, 'checklist', checklist.id, now);
+      if (!withinCapChecklist) continue;
+
+      const checklistReceipt = await this.insertReceipt(userId, {
+        kind: 'checklist_personal_record',
+        headline: `${checklist.name}: best completion rate yet`,
+        mathDetail: `${result.currentRate.toFixed(0)}% this month, beating the previous best of ${result.priorBestRate.toFixed(0)}%`,
+        evidenceRefs: [{ type: 'checklist_run', id: lastRun.id }],
+        sourceType: 'checklist',
+        sourceId: checklist.id,
+      });
+      fired.push(checklistReceipt);
     }
 
     return fired;

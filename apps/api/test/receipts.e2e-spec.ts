@@ -378,4 +378,69 @@ describe('Receipts (e2e, live local Supabase)', () => {
     // wrongly suppresses the other via alreadyFiredFor's dedupe.
     expect(kinds).toEqual(['90_day_max', 'trend_crossing']);
   });
+
+  it('fires a checklist personal-record receipt when this month\'s completion rate beats every prior month', async () => {
+    const { userId, accessToken } = await createSignedInUser(admin, `receipt-checklist-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+
+    const createdAt = new Date();
+    createdAt.setDate(createdAt.getDate() - 65); // well past the 30-day floor
+
+    const { data: checklist } = await admin
+      .from('checklists')
+      .insert({
+        user_id: userId,
+        name: 'Morning Launch',
+        checklist_type: 'read_do',
+        created_at: createdAt.toISOString(),
+      })
+      .select('id')
+      .single();
+
+    // 2 prior complete months, both with a modest completion rate.
+    //
+    // NOTE: dates are built via Date.UTC, not the local-time
+    // `new Date(year, month, day)` constructor -- this machine's local
+    // timezone (Asia/Calcutta, UTC+5:30) would otherwise shift every
+    // resulting `.toISOString().slice(0, 10)` calendar date back by one day
+    // (local midnight on day D is 18:30 UTC on day D-1), which throws off
+    // both the "last run is today" check below and the exact rate math.
+    // Verified by hand before writing this: with local-time construction the
+    // final "this month" run lands on `today - 1`, so `evaluate()`'s
+    // `lastRun.run_date !== today` guard would skip the checklist entirely.
+    for (let m = 2; m >= 1; m--) {
+      const monthDate = new Date();
+      monthDate.setUTCMonth(monthDate.getUTCMonth() - m);
+      for (let d = 1; d <= 10; d++) {
+        const runDate = new Date(Date.UTC(monthDate.getUTCFullYear(), monthDate.getUTCMonth(), d));
+        await admin.from('checklist_runs').insert({
+          checklist_id: checklist!.id,
+          user_id: userId,
+          run_date: runDate.toISOString().slice(0, 10),
+          completed_at: runDate.toISOString(),
+        });
+      }
+    }
+
+    // This month so far: complete every day up to and including today.
+    const now = new Date();
+    for (let d = 1; d <= now.getUTCDate(); d++) {
+      const runDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), d));
+      await admin.from('checklist_runs').insert({
+        checklist_id: checklist!.id,
+        user_id: userId,
+        run_date: runDate.toISOString().slice(0, 10),
+        completed_at: runDate.toISOString(),
+      });
+    }
+
+    const res = await request(app.getHttpServer())
+      .get('/receipts/evaluate')
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(200);
+    const checklistReceipt = res.body.find((r: { kind: string }) => r.kind === 'checklist_personal_record');
+    expect(checklistReceipt).toBeTruthy();
+    expect(checklistReceipt.evidenceRefs[0].type).toBe('checklist_run');
+  });
 });

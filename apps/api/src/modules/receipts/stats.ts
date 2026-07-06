@@ -115,3 +115,84 @@ export function detectsTrendCrossing(entries: { date: string; value: number }[],
   }
   return true;
 }
+
+function lastDayOfMonth(monthStartKey: string): string {
+  const d = new Date(monthStartKey);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  d.setUTCDate(0); // day 0 of next month = last day of this month
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Calendar-day completion rate for one calendar month.
+ *
+ * JUDGMENT CALL (the spec is ambiguous here, resolved explicitly): the
+ * denominator is calendar days elapsed so far in the month, counted from
+ * whichever is LATER of (a) the month's first day or (b) the checklist's
+ * created_at date, through `asOfKey` (inclusive, clamped to the month's last
+ * day for a fully-elapsed past month). A checklist created mid-month isn't
+ * penalized for days before it existed; an in-progress month is judged on
+ * days elapsed so far, not the full month length (which would make every
+ * in-progress month look artificially low). The numerator is the count of
+ * distinct completed run dates falling in that same range.
+ */
+export function monthlyCompletionRate(
+  completedRunDates: string[],
+  monthStartKey: string,
+  checklistCreatedAtKey: string,
+  asOfKey: string,
+): number {
+  const rangeStart = checklistCreatedAtKey > monthStartKey ? checklistCreatedAtKey : monthStartKey;
+  const monthEndKey = lastDayOfMonth(monthStartKey);
+  const rangeEndKey = asOfKey < monthEndKey ? asOfKey : monthEndKey;
+
+  const denominatorDays = Math.floor(daysBetween(rangeEndKey, rangeStart)) + 1;
+  if (denominatorDays <= 0) return 0;
+
+  const numerator = completedRunDates.filter((d) => d >= rangeStart && d <= rangeEndKey).length;
+  return (numerator / denominatorDays) * 100;
+}
+
+export interface ChecklistPersonalRecordResult {
+  isRecord: boolean;
+  currentRate: number;
+  priorBestRate: number;
+}
+
+const CHECKLIST_PERSONAL_RECORD_MIN_HISTORY_DAYS = 30;
+
+/**
+ * Receipts rule: "personal record" for checklist monthly completion rate
+ * (experience doc S5.4's second personal-record instance -- the other,
+ * habit run length, already exists as `longestRun`). Fires when this
+ * month's completion rate SO FAR exceeds the best completion rate of every
+ * prior complete calendar month since the checklist's creation. Requires
+ * >= 30 days of checklist history, matching the habit variant's floor.
+ */
+export function detectsChecklistPersonalRecord(
+  completedRunDates: string[],
+  checklistCreatedAtKey: string,
+  todayKey: string,
+): ChecklistPersonalRecordResult {
+  const ageDays = Math.floor(daysBetween(todayKey, checklistCreatedAtKey));
+  if (ageDays < CHECKLIST_PERSONAL_RECORD_MIN_HISTORY_DAYS) {
+    return { isRecord: false, currentRate: 0, priorBestRate: 0 };
+  }
+
+  const currentMonthStart = todayKey.slice(0, 7) + '-01';
+  const currentRate = monthlyCompletionRate(completedRunDates, currentMonthStart, checklistCreatedAtKey, todayKey);
+
+  let priorBestRate = 0;
+  let cursor = checklistCreatedAtKey.slice(0, 7) + '-01';
+  while (cursor < currentMonthStart) {
+    const cursorMonthEnd = lastDayOfMonth(cursor);
+    const rate = monthlyCompletionRate(completedRunDates, cursor, checklistCreatedAtKey, cursorMonthEnd);
+    priorBestRate = Math.max(priorBestRate, rate);
+
+    const next = new Date(cursor);
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    cursor = next.toISOString().slice(0, 10);
+  }
+
+  return { isRecord: currentRate > priorBestRate, currentRate, priorBestRate };
+}
