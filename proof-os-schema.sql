@@ -151,6 +151,13 @@ CREATE TABLE users (
   -- NULL means onboarding is unfinished or was abandoned.
   onboarding_completed_at TIMESTAMPTZ,
 
+  -- Settings -> Unlocks "Unlock everything" one-tap override (experience doc
+  -- S5.5). NULL = normal progressive-disclosure gating (calibration curve at
+  -- 10 grades, Brier trendline at 25, domain breakdown at 50, weekly review
+  -- on the first Sunday) still applies. Set = every gated surface renders
+  -- its real (possibly sparse) content immediately.
+  unlocked_everything_at TIMESTAMPTZ,
+
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -1089,7 +1096,13 @@ CREATE TABLE receipts (
   source_type TEXT CHECK (source_type IN ('metric','habit')),
   source_id UUID,                       -- metric_definitions.id or habits.id
 
-  fired_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  fired_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  -- NULL = still queued for the next full-screen takeover (experience doc
+  -- S5.4: "fires as a full-screen takeover on the next app open"). Set when
+  -- the user dismisses it. Every row, acknowledged or not, is permanently
+  -- visible in the Receipts ledger.
+  acknowledged_at TIMESTAMPTZ
 );
 
 CREATE INDEX idx_receipts_user_fired ON receipts(user_id, fired_at);
