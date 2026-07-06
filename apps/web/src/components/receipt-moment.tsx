@@ -15,11 +15,15 @@ export function ReceiptMoment({ receipts }: { receipts: ReceiptView[] }) {
     if (dialog && current && !dialog.open) {
       dialog.showModal();
     }
-    // No corresponding close-on-empty branch: when the queue empties, this
-    // component returns null below, which unmounts the <dialog> outright --
-    // the spec already reverts any inert/top-layer state when a modal
-    // dialog element is removed from the document, so an explicit .close()
-    // here would be redundant.
+    // No corresponding close-on-empty branch here: dismiss() below already
+    // calls dialogRef.current.close() on every successful acknowledge --
+    // including the last queued receipt -- which runs the dialog's actual
+    // close algorithm (the one that fires the "close" event and restores
+    // focus to whatever was focused before the dialog opened). By the time
+    // the queue empties and this component unmounts the <dialog> outright,
+    // that job is already done; the HTML spec's node-removal steps only
+    // need to revert inert/top-layer state at that point, which they do on
+    // their own without any focus-restoration implications.
   }, [current]);
 
   async function dismiss() {
@@ -28,6 +32,14 @@ export function ReceiptMoment({ receipts }: { receipts: ReceiptView[] }) {
     const ok = await acknowledgeReceipt(current.id);
     setPending(false);
     if (ok) {
+      // Explicitly run the dialog's close algorithm -- rather than relying
+      // on the element eventually being removed from the DOM once the
+      // queue empties -- so focus actually restores to whatever was
+      // focused before the takeover appeared, and so the native "close"
+      // event fires. If another receipt is still queued, the useEffect
+      // above sees `!dialog.open` on the next render and reopens it via
+      // showModal() for that item.
+      dialogRef.current?.close();
       setQueue((prev) => prev.slice(1));
     }
     // On failure, the queue doesn't advance -- the same receipt stays on
@@ -53,6 +65,13 @@ export function ReceiptMoment({ receipts }: { receipts: ReceiptView[] }) {
   return (
     <dialog
       ref={dialogRef}
+      // aria-modal="true" is technically redundant once showModal() is used
+      // (the implicit dialog role already carries aria-modal semantics per
+      // the HTML AAM spec on modern browsers/AT), but is kept explicitly for
+      // older-browser/AT robustness -- unlike the *actual* redundant
+      // role="dialog" attribute, which is deliberately left off (see the
+      // task note eslint-plugin-jsx-a11y's no-redundant-roles rule would
+      // flag on top of the element's own implicit role).
       aria-modal="true"
       aria-labelledby="receipt-headline"
       onCancel={handleCancel}
