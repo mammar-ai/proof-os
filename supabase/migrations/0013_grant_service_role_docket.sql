@@ -1,0 +1,16 @@
+-- ============================================================================
+-- FIX: docket never got a service_role grant. 0008 explicitly noted
+-- "docket/decision_calibration/habit_completion_7d have no service_role
+-- reader yet" -- that stopped being true the moment M6's Verdict Drop
+-- producer (apps/api/src/modules/notifications/notifications.service.ts)
+-- became the first service-role code path to read docket, to find each
+-- user's currently-due decisions. Same recurring missing-GRANT class as
+-- 0003/0005/0008 (this is the fourth occurrence, second on a view) --
+-- confirmed live: a service-role SELECT against docket returned Postgres
+-- error 42501 ("permission denied for view docket") before this grant.
+-- Grant only what's actually touched by service_role today, matching the
+-- "grant only roles that touch it" convention -- decision_calibration/
+-- habit_completion_7d/decision_calibration_by_domain still have no
+-- service_role reader yet.
+-- ============================================================================
+GRANT SELECT ON docket TO service_role;

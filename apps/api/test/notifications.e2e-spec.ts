@@ -1,0 +1,164 @@
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { AppModule } from '../src/app.module';
+import { NotificationsService } from '../src/modules/notifications/notifications.service';
+
+const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54331';
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const TEST_PASSWORD = 'test-password-123!';
+
+async function createTestUser(admin: SupabaseClient, email: string): Promise<string> {
+  const { data, error } = await admin.auth.admin.createUser({ email, password: TEST_PASSWORD, email_confirm: true });
+  if (error) throw error;
+  return data.user!.id;
+}
+
+/** Today's ISO weekday (1=Mon..7=Sun) and HH:MM, both in the given timezone -- for setting verdict_drop_dow/time to "right now" so the window matches unconditionally. */
+function nowInTimezone(timezone: string): { isoWeekday: number; time: string } {
+  const now = new Date();
+  const weekdayShort = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(now);
+  const map: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+  return { isoWeekday: map[weekdayShort], time };
+}
+
+describe('Notifications (e2e, live local Supabase)', () => {
+  let app: INestApplication;
+  let admin: SupabaseClient;
+  let service: NotificationsService;
+  const createdUserIds: string[] = [];
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    service = moduleRef.get(NotificationsService);
+    admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  }, 20000);
+
+  afterAll(async () => {
+    for (const id of createdUserIds) await admin.auth.admin.deleteUser(id);
+    await app.close();
+  });
+
+  it('sends a Verdict Drop digest referencing a real, due decision (whitelist + artifact-only)', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-a-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+
+    const { isoWeekday, time } = nowInTimezone(timezone);
+    await admin.from('user_settings').update({ verdict_drop_dow: isoWeekday, verdict_drop_time: time }).eq('user_id', userId);
+
+    for (let i = 0; i < 2; i++) {
+      await admin.from('decision_entries').insert({
+        user_id: userId,
+        decision_date: '2026-01-01',
+        decision_summary: `Decision ${i}`,
+        chosen_option: 'A',
+        expected_outcome: 'expected',
+        confidence_pct: 70,
+        review_due_date: '2026-01-15',
+        tripwire: `Tripwire text ${i}`,
+        sealed_at: new Date().toISOString(),
+      });
+    }
+
+    await service.runProducersForAllUsers();
+
+    const { data: rows } = await admin.from('notification_outbox').select('*').eq('user_id', userId);
+    expect(rows).toHaveLength(1);
+    expect(rows![0].template_key).toBe('verdict_drop_digest');
+    expect(rows![0].artifact_type).toBe('decision_entry');
+    expect(rows![0].artifact_id).toBeTruthy();
+    expect(rows![0].payload.tripwire).toContain('Tripwire text');
+  });
+
+  it('never inserts a second row the same day, even if run twice (1-push/day budget)', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-b-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+    const { isoWeekday, time } = nowInTimezone(timezone);
+    await admin.from('user_settings').update({ verdict_drop_dow: isoWeekday, verdict_drop_time: time }).eq('user_id', userId);
+    await admin.from('decision_entries').insert({
+      user_id: userId,
+      decision_date: '2026-01-01',
+      decision_summary: 'Solo decision',
+      chosen_option: 'A',
+      expected_outcome: 'expected',
+      confidence_pct: 70,
+      review_due_date: '2026-01-15',
+      tripwire: 'the tripwire',
+      sealed_at: new Date().toISOString(),
+    });
+
+    await service.runProducersForAllUsers();
+    await service.runProducersForAllUsers();
+
+    const { data: rows } = await admin.from('notification_outbox').select('id').eq('user_id', userId);
+    expect(rows).toHaveLength(1);
+  });
+
+  it('stays silent during quiet hours, even with a real due decision', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-c-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+    const { isoWeekday, time } = nowInTimezone(timezone);
+    // Quiet hours set to a window that covers right now.
+    await admin
+      .from('user_settings')
+      .update({ verdict_drop_dow: isoWeekday, verdict_drop_time: time, quiet_hours_start: '00:00', quiet_hours_end: '23:59' })
+      .eq('user_id', userId);
+    await admin.from('decision_entries').insert({
+      user_id: userId,
+      decision_date: '2026-01-01',
+      decision_summary: 'Quiet-hours decision',
+      chosen_option: 'A',
+      expected_outcome: 'expected',
+      confidence_pct: 70,
+      review_due_date: '2026-01-15',
+      tripwire: 'tripwire',
+      sealed_at: new Date().toISOString(),
+    });
+
+    await service.runProducersForAllUsers();
+
+    const { data: rows } = await admin.from('notification_outbox').select('id').eq('user_id', userId);
+    expect(rows).toHaveLength(0);
+  });
+
+  it('respects a per-trigger mute on verdict_drop templates', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-d-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+    const { isoWeekday, time } = nowInTimezone(timezone);
+    await admin
+      .from('user_settings')
+      .update({
+        verdict_drop_dow: isoWeekday,
+        verdict_drop_time: time,
+        muted_templates: ['verdict_drop_single', 'verdict_drop_digest'],
+      })
+      .eq('user_id', userId);
+    await admin.from('decision_entries').insert({
+      user_id: userId,
+      decision_date: '2026-01-01',
+      decision_summary: 'Muted decision',
+      chosen_option: 'A',
+      expected_outcome: 'expected',
+      confidence_pct: 70,
+      review_due_date: '2026-01-15',
+      tripwire: 'tripwire',
+      sealed_at: new Date().toISOString(),
+    });
+
+    await service.runProducersForAllUsers();
+
+    const { data: rows } = await admin.from('notification_outbox').select('id').eq('user_id', userId);
+    expect(rows).toHaveLength(0);
+  });
+});

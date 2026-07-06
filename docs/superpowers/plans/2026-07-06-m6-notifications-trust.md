@@ -402,7 +402,7 @@ git commit -m "feat(api): add notification dispatcher, sender interface, and qui
 
 **Context:** This is the milestone's centerpiece and the task whose e2e tests actually prove the trust rules (budget, whitelist, quiet hours, mute) can't be violated — the acceptance criterion for the whole plan. Read `apps/web/src/lib/actions/decisions.ts`'s `getDocket()` shape first (already known: `docket` view gives `decision_entry_id, decision_summary, decision_date, review_due_date, stakes_tier, tripwire, days_overdue`) — `tripwire` is the exact "quoted verbatim" text T1/T2's examples show ("You wrote: '...'").
 
-- [ ] **Step 1: Replace the placeholder `NotificationsService` with the real Verdict Drop producer**
+- [x] **Step 1: Replace the placeholder `NotificationsService` with the real Verdict Drop producer**
 
 Create/replace `apps/api/src/modules/notifications/notifications.service.ts`:
 
@@ -541,7 +541,7 @@ export class NotificationsService {
 }
 ```
 
-- [ ] **Step 2: Write the live e2e tests**
+- [x] **Step 2: Write the live e2e tests**
 
 Create `apps/api/test/notifications.e2e-spec.ts`:
 
@@ -712,22 +712,28 @@ describe('Notifications (e2e, live local Supabase)', () => {
 });
 ```
 
-- [ ] **Step 3: Run it to verify it passes**
+- [x] **Step 3: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- notifications.e2e-spec`
 Expected: PASS (4/4). If `nowIsoWeekday` computation in `notifications.service.ts` looks fragile, replace it with a straightforward `Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' })` lookup mirroring the test helper's `map` table, rather than the inline expression shown — verify by actually running the test, don't just trust the arithmetic (this project has twice already found plan-prescribed arithmetic that needed hand-correction; check this one for real).
 
-- [ ] **Step 4: Run the full apps/api suite**
+Done: the inline expression shown in this task's own code block was replaced with a clean `ISO_WEEKDAY_BY_SHORT_NAME` lookup table (identical in shape to the test helper's `map`) before ever running the tests — it was visibly fragile on inspection (a `&&`-chained boolean feeding a `Number()` call, discarding the left operand's truthiness and re-deriving the weekday a second, different way via `.getDay()`).
+
+**A real bug this task's live e2e run caught (the tests did their job):** the first two tests failed with 0 rows instead of 1 — not a logic bug in the producer, but this project's most-repeated bug class recurring a fourth time: **`docket` had no `service_role` GRANT**. 0008's own migration comment explicitly said "docket/decision_calibration/habit_completion_7d have no service_role reader yet" — true when written, false the moment this task's `produceVerdictDrop` became the first service-role reader of `docket`. Confirmed live: a service-role `SELECT` against `docket` returned Postgres error 42501 ("permission denied for view docket") before the fix. Fixed via `supabase/migrations/0013_grant_service_role_docket.sql` (`GRANT SELECT ON docket TO service_role;`), folded into `proof-os-schema.sql` next to the `rating_current` grant, and applied directly to the running local Postgres instance. **Any new service-role reader of `docket`, `decision_calibration`, `habit_completion_7d`, or `decision_calibration_by_domain` needs to check for this same gap before assuming the read will work.**
+
+- [x] **Step 4: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
-Expected: all green.
+Expected: all green. Confirmed: 51/51 unit, 39/39 e2e (includes the 4 new notification tests); `pnpm -r build` also clean across all three workspace packages.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/notifications/notifications.service.ts apps/api/test/notifications.e2e-spec.ts
 git commit -m "feat(api): add the Verdict Drop producer, proving budget/whitelist/quiet-hours/mute live"
 ```
+
+(Actual commit also included `supabase/migrations/0013_grant_service_role_docket.sql`, the matching `proof-os-schema.sql` edit, and this plan-checkbox update — all load-bearing for the same fix, not separable from it.)
 
 ---
 
