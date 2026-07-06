@@ -75,14 +75,22 @@ export class NotificationsService {
     // silently suppress the other -- see user_settings.muted_templates'
     // schema comment: "muting verdict-due pushes never touches review
     // pushes").
-    await this.produceComebackProtocol(userId, timezone, settings.muted_templates);
+    const comebackFired = await this.produceComebackProtocol(userId, timezone, settings.muted_templates);
 
     // Monthly Proof Report: a monthly, not daily, cadence -- deduped via its
     // own alreadySentSince check inside the producer, so it also runs
     // ungated by the daily budget below (same reasoning as Comeback Protocol
     // above: it only ever fires once, on the 1st, and doesn't compete with a
-    // same-day producer in practice).
+    // same-day producer in practice). Skipped THIS tick if Comeback Protocol
+    // just fired above -- both being "ungated by the daily budget" means
+    // nothing else stops them from both inserting a row in the same
+    // runForUser call (e.g. a user absent exactly 7 days on the 1st of the
+    // month), which would violate the "insert at most one row per tick"
+    // invariant this whole architecture is built on. A later tick the same
+    // day still lets Monthly Proof Report through once Comeback's own
+    // alreadySentSince dedupe stops it from re-firing.
     if (
+      !comebackFired &&
       todayKeyInTimezone(timezone).endsWith('-01') &&
       !settings.muted_templates.includes('monthly_proof_report')
     ) {
@@ -117,7 +125,6 @@ export class NotificationsService {
     ) {
       return;
     }
-    // Comeback Protocol, monthly report: Tasks 5-6.
   }
 
   /** True if an outbox row already exists whose scheduled_for falls on "today" in the user's timezone. */
@@ -237,15 +244,21 @@ export class NotificationsService {
    * T7 (day-7 push) / T8 (month-boundary email content). Each template's own
    * mute is checked independently right before its insert -- see the call
    * site's comment on why a single producer function covering two templates
-   * can't rely on one outer mute check.
+   * can't rely on one outer mute check. Returns true if it actually inserted
+   * a row, so the caller can avoid also firing Monthly Proof Report in the
+   * same tick (see that call site's comment).
    */
-  private async produceComebackProtocol(userId: string, timezone: string, mutedTemplates: string[]): Promise<void> {
+  private async produceComebackProtocol(
+    userId: string,
+    timezone: string,
+    mutedTemplates: string[],
+  ): Promise<boolean> {
     const { data: streak } = await this.supabase.client
       .from('user_streaks')
       .select('last_qualifying_date')
       .eq('user_id', userId)
       .maybeSingle();
-    if (!streak?.last_qualifying_date) return;
+    if (!streak?.last_qualifying_date) return false;
 
     const today = todayKeyInTimezone(timezone);
     const absenceDays = Math.floor(
@@ -279,7 +292,7 @@ export class NotificationsService {
         'user_streak',
         userId,
       );
-      return;
+      return true;
     }
 
     // Month boundary: today is the 1st, and the absence spans back before this month started.
@@ -301,7 +314,9 @@ export class NotificationsService {
         'user_streak',
         userId,
       );
+      return true;
     }
+    return false;
   }
 
   /**

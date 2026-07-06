@@ -247,4 +247,52 @@ describe('Notifications (e2e, live local Supabase)', () => {
     expect(rows![0].channel).toBe('email');
     expect(rows![0].payload.sparse).toBe(true);
   });
+
+  it('does not double-fire Comeback Protocol and Monthly Proof Report in the same tick', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-h-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+
+    // Both producers are deliberately "ungated by the daily budget" (each
+    // task's own plan section says so, independently) -- nothing stops them
+    // from both firing in the same runForUser call whenever a user is
+    // absent exactly 7 days AND today happens to be the 1st of the month.
+    // Freeze the system clock onto exactly that coincidence (real Date, not
+    // a hand-simulated guard) to exercise runForUser's actual code path.
+    // Calls runForUser directly (fetching this one user's real settings row)
+    // rather than runProducersForAllUsers, so the frozen clock doesn't also
+    // perturb the other test users already created earlier in this suite.
+    const frozenNow = new Date('2026-08-01T12:00:00.000Z');
+    const sevenDaysAgoKey = addDaysToKey(todayKeyInTimezone(timezone, frozenNow), -7);
+    await admin.from('user_streaks').upsert({ user_id: userId, last_qualifying_date: sevenDaysAgoKey });
+    const { data: settingsRow } = await admin
+      .from('user_settings')
+      .select('verdict_drop_dow, verdict_drop_time, quiet_hours_start, quiet_hours_end, muted_templates, ring_expiry_push_enabled')
+      .eq('user_id', userId)
+      .single();
+
+    jest.useFakeTimers({
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+      ],
+    });
+    jest.setSystemTime(frozenNow);
+    try {
+      await service.runForUser(userId, timezone, settingsRow!);
+    } finally {
+      jest.useRealTimers();
+    }
+
+    const { data: rows } = await admin.from('notification_outbox').select('template_key').eq('user_id', userId);
+    expect(rows).toHaveLength(1);
+    expect(rows![0].template_key).toBe('comeback_day_7');
+  });
 });

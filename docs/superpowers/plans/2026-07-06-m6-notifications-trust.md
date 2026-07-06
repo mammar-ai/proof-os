@@ -1196,6 +1196,13 @@ git add apps/api/src/modules/notifications/notifications.service.ts apps/api/tes
 git commit -m "feat(api): add the Monthly Proof Report producer with a sparse-month variant"
 ```
 
+**A real bug found during post-Task-6 self-review, fixed in a follow-up commit (not folded into Task 6's own commit, since Task 6 was already committed by the time this was found):** Task 5 and Task 6 each independently made their producer "ungated by the daily budget" (`hasBudgetForToday`), each with its own, locally-correct-sounding justification ("only ever fires for a genuinely absent user, who has no same-day competing producer" for Comeback; "only ever fires once, on the 1st, and doesn't compete with a same-day producer in practice" for Monthly Proof Report). Neither justification accounts for the two of them competing with *each other*: a user absent exactly 7 days whose 7th day happens to land on the 1st of a month gets `comeback_day_7` (push) **and** `monthly_proof_report` (email) inserted in the same `runForUser` call — two rows in one tick, violating this whole architecture's stated "insert at most one row" invariant. Fixed by having `produceComebackProtocol` return whether it inserted a row, and skipping the Monthly Proof Report check for that tick if it did (a later tick the same day still lets Monthly Proof Report through, since Comeback's own `alreadySentSince` dedupe stops it from re-firing by then). Proven via a new e2e test that freezes the system clock (`jest.useFakeTimers` with `doNotFake` covering every real timer, so only `Date` is mocked) onto exactly that coincidence and asserts exactly one row results. Also removed a stale trailing comment (`// Comeback Protocol, monthly report: Tasks 5-6.`) left over from `runForUser`'s incremental construction across Tasks 4-6, which no longer described anything once both were implemented above it.
+
+```bash
+git add apps/api/src/modules/notifications/notifications.service.ts apps/api/test/notifications.e2e-spec.ts docs/superpowers/plans/2026-07-06-m6-notifications-trust.md
+git commit -m "fix(api): prevent Comeback Protocol and Monthly Proof Report from double-firing in one tick"
+```
+
 ---
 
 ### Task 7: Settings — per-trigger mute UI + Integrity Constitution settings page
