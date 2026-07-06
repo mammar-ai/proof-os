@@ -3,6 +3,27 @@ import { RefusalError, SchemaValidationError } from './errors';
 
 const REFUSAL_FINISH_REASONS = new Set(['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT']);
 
+/**
+ * Gemini's responseSchema is a restricted subset of JSON Schema (an OpenAPI
+ * 3.0 Schema Object) and rejects the whole request with a 400 if it sees a
+ * keyword it doesn't recognize -- "additionalProperties" being the one this
+ * project's checklist-draft schema actually used. Confirmed by a real 400
+ * response, not by documentation: the fix is to strip unsupported keywords
+ * recursively before sending, not to change the canonical JSON Schema (which
+ * other providers, e.g. OpenAI's strict mode, actually require).
+ */
+function toGeminiSchema(schema: object): object {
+  if (Array.isArray(schema)) {
+    return schema.map((s) => (typeof s === 'object' && s !== null ? toGeminiSchema(s) : s));
+  }
+  const { additionalProperties: _additionalProperties, ...rest } = schema as Record<string, unknown>;
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(rest)) {
+    result[key] = typeof value === 'object' && value !== null ? toGeminiSchema(value) : value;
+  }
+  return result;
+}
+
 export class GeminiAdapter implements LlmAdapter {
   constructor(
     private readonly apiKey: string,
@@ -32,7 +53,7 @@ export class GeminiAdapter implements LlmAdapter {
       contents: [{ role: 'user', parts: [{ text: transcript }] }],
       generationConfig: {
         responseMimeType: 'application/json',
-        responseSchema: jsonSchema,
+        responseSchema: toGeminiSchema(jsonSchema),
       },
     };
     const text = await this.call(body);
