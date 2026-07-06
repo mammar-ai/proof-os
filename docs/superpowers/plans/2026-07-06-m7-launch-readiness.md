@@ -1033,23 +1033,23 @@ git commit -m "feat(web): add stagger, scroll-reveal, and tap-feedback motion to
 - Modify: `CLAUDE.md`, `AGENTS.md`
 - Modify: `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`
 
-- [ ] **Step 1: Full workspace verification**
+- [x] **Step 1: Full workspace verification**
 
 Run: `pnpm -r build && pnpm -r test`
 Expected: both clean, across every package (`packages/shared`, `apps/api`, `apps/web`).
 
-- [ ] **Step 2: Update the master plan**
+- [x] **Step 2: Update the master plan**
 
 In `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, add a "## M7 Completion Notes" section (mirroring the style of the existing M1–M5 completion-notes sections) covering: the Render-vs-serverless decision and why (LLM call durations vs. free-tier serverless timeouts), the `configureApp()` extraction and why it was necessary for testability, the `supabase/config.toml`-vs-hosted-dashboard distinction for redirect URLs, and the native-`<dialog>` choice for `ReceiptMoment`. Add M7 to the milestone tracker line.
 
-- [ ] **Step 3: Update `CLAUDE.md` and `AGENTS.md`**
+- [x] **Step 3: Update `CLAUDE.md` and `AGENTS.md`**
 
 In both files (kept in sync per the instruction at the top of each):
 - Add an M7 paragraph to the "Progress" section, describing what shipped (deployment config for both apps, the landing page, login redesign, the 3-mechanism motion pass, the `ReceiptMoment` accessibility fix) and explicitly restating this plan's non-scope (M4 continuation, M5 continuation, M6 remain exactly as before).
 - Remove the `ReceiptMoment` accessibility gap from "What's Remaining" (it's now fixed) — but do **not** remove any of the M4/M5/M6 continuation bullets, none of which this plan touches.
 - Add a row for `docs/superpowers/plans/2026-07-06-m7-launch-readiness.md` to the Document Map table, and one for `docs/deployment.md`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add CLAUDE.md AGENTS.md docs/superpowers/plans/2026-07-05-proof-os-mlp.md docs/superpowers/plans/2026-07-06-m7-launch-readiness.md
