@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createMetric, archiveMetric, type MetricDefinitionRecord } from "@/lib/actions/metrics";
+import { GhostState } from "@/components/ghost-state";
 
 export function MetricsManager({ initial }: { initial: MetricDefinitionRecord[] }) {
   const [metrics, setMetrics] = useState(initial);
@@ -64,9 +65,20 @@ export function MetricsManager({ initial }: { initial: MetricDefinitionRecord[] 
           </div>
         ))}
         {metrics.length === 0 && (
-          <div className="glass rounded-2xl px-5 py-8 text-center text-sm text-ink-muted">
-            No metrics yet — add your first one above.
-          </div>
+          <GhostState
+            copy="Two entries make a line. Five make a trend."
+            ctaLabel="Add a metric"
+            ctaHref="#add"
+          >
+            <svg viewBox="0 0 100 30" className="h-8 w-full">
+              <polyline
+                points="0,25 20,20 40,22 60,10 80,14 100,5"
+                fill="none"
+                stroke="var(--accent-teal)"
+                strokeWidth="2"
+              />
+            </svg>
+          </GhostState>
         )}
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createHabit, archiveHabit, type HabitRecord } from "@/lib/actions/habits";
+import { GhostState } from "@/components/ghost-state";
 
 export function HabitsManager({ initial }: { initial: HabitRecord[] }) {
   const [habits, setHabits] = useState(initial);
@@ -49,9 +50,13 @@ export function HabitsManager({ initial }: { initial: HabitRecord[] }) {
           </div>
         ))}
         {habits.length === 0 && (
-          <div className="glass rounded-2xl px-5 py-8 text-center text-sm text-ink-muted">
-            No habits yet — add your first one above.
-          </div>
+          <GhostState copy="One habit is enough to close the ring." ctaLabel="Add a habit" ctaHref="#add">
+            <div className="flex justify-center gap-1.5">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <div key={i} className={`h-4 w-4 rounded ${i < 5 ? "gradient-accent" : "bg-ink-muted/20"}`} />
+              ))}
+            </div>
+          </GhostState>
         )}
       </div>
     </div>

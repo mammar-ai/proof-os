@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { extendReviewDue, type DocketCard } from "@/lib/actions/decisions";
+import { GhostState } from "@/components/ghost-state";
 
 export function DocketList({ cards }: { cards: DocketCard[] }) {
   const [items, setItems] = useState(cards);
@@ -18,12 +19,19 @@ export function DocketList({ cards }: { cards: DocketCard[] }) {
 
   if (items.length === 0) {
     return (
-      <div className="glass flex flex-col items-center gap-3 rounded-2xl px-5 py-10 text-center">
-        <p className="text-sm text-ink-muted">Nothing is due.</p>
-        <Link href="/decisions/new" className="gradient-accent rounded-xl px-4 py-2 text-sm font-medium text-bg">
-          Seal a decision
-        </Link>
-      </div>
+      <GhostState
+        copy="Nothing is due. Seal a decision to start your Docket."
+        ctaLabel="Seal a decision"
+        ctaHref="/decisions/new"
+      >
+        <div className="glass rounded-2xl px-4 py-3.5 text-left">
+          <div className="text-sm text-ink">Example: Whether to raise the price</div>
+          <div className="mt-1 flex items-center gap-2 text-xs text-ink-muted">
+            <span>Sealed March 12</span>
+            <span className="tabular blur-[12px] select-none">85%</span>
+          </div>
+        </div>
+      </GhostState>
     );
   }
 

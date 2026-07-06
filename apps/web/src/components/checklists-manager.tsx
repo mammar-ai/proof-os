@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   createChecklistFromTemplate,
   createCustomChecklist,
@@ -10,6 +11,7 @@ import {
   type ChecklistType,
 } from "@/lib/actions/checklists";
 import { ChecklistDraftForm } from "@/components/checklist-draft-form";
+import { GhostState } from "@/components/ghost-state";
 
 interface ChecklistsManagerProps {
   initial: ChecklistRecord[];
@@ -65,8 +67,11 @@ export function ChecklistsManager({ initial, templates, hasProviderConfig }: Che
           }
         />
       ) : (
-        <div className="glass rounded-2xl px-4 py-3 text-xs text-ink-muted">
-          Connect an AI provider in Settings to draft checklists from a description.
+        <div className="glass flex items-center justify-between rounded-2xl px-4 py-3 text-xs text-ink-muted">
+          <span>Runs on your own key.</span>
+          <Link href="/settings" className="underline">
+            Connect your AI
+          </Link>
         </div>
       )}
 
@@ -125,9 +130,17 @@ export function ChecklistsManager({ initial, templates, hasProviderConfig }: Che
           </div>
         ))}
         {checklists.length === 0 && (
-          <div className="glass rounded-2xl px-5 py-8 text-center text-sm text-ink-muted">
-            No checklists yet — start from a template above.
-          </div>
+          <GhostState
+            copy="Describe a failure in one sentence. Get a checklist."
+            ctaLabel="Draft from a confession"
+            ctaHref="#draft"
+          >
+            <div className="glass flex flex-col gap-1 rounded-2xl px-4 py-3 text-left text-xs text-ink">
+              <div>Review today's calendar for commitments and conflicts.</div>
+              <div>Write down the single must-win outcome for today.</div>
+              <div>Block the first 90 minutes for it.</div>
+            </div>
+          </GhostState>
         )}
       </div>
     </div>

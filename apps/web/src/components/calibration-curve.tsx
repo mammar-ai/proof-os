@@ -1,24 +1,39 @@
 import type { CalibrationBucket } from "@/lib/actions/decisions";
+import { GhostState } from "@/components/ghost-state";
+import { CALIBRATION_UNLOCK_THRESHOLD } from "@/lib/calibration-unlock";
 
 interface CalibrationCurveProps {
   buckets: CalibrationBucket[];
   gradedCount: number;
+  unlockedEverything: boolean;
 }
 
-export function CalibrationCurve({ buckets, gradedCount }: CalibrationCurveProps) {
-  if (gradedCount < 10) {
+const EXAMPLE_BUCKETS = [
+  { bucket: 50, hitRate: 48 },
+  { bucket: 60, hitRate: 55 },
+  { bucket: 70, hitRate: 68 },
+  { bucket: 80, hitRate: 71 },
+  { bucket: 90, hitRate: 77 },
+];
+
+export function CalibrationCurve({ buckets, gradedCount, unlockedEverything }: CalibrationCurveProps) {
+  if (gradedCount < CALIBRATION_UNLOCK_THRESHOLD && !unlockedEverything) {
     return (
-      <div className="glass flex flex-col items-center gap-2 rounded-2xl px-5 py-8 text-center">
-        <p className="text-sm text-ink-muted">
-          Your calibration curve appears after 10 graded decisions — {gradedCount}/10.
-        </p>
-        <div className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-ink-muted/20">
-          <div
-            className="gradient-accent h-full rounded-full"
-            style={{ width: `${Math.min(100, (gradedCount / 10) * 100)}%` }}
-          />
+      <GhostState
+        copy={`Your calibration curve appears after 10 graded decisions — ${gradedCount}/10.`}
+        ctaLabel="Grade what's due"
+        ctaHref="/docket"
+        progress={{ current: gradedCount, target: CALIBRATION_UNLOCK_THRESHOLD, label: `${gradedCount}/10 graded` }}
+      >
+        <div className="flex items-end gap-2" style={{ height: 100 }}>
+          {EXAMPLE_BUCKETS.map((b) => (
+            <div key={b.bucket} className="flex flex-1 flex-col items-center gap-1">
+              <div className="gradient-accent w-full rounded-t" style={{ height: `${b.hitRate}%` }} />
+              <span className="tabular text-[10px] text-ink-muted">{b.bucket}%</span>
+            </div>
+          ))}
         </div>
-      </div>
+      </GhostState>
     );
   }
 
