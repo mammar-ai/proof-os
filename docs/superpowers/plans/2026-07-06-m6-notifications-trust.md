@@ -926,7 +926,20 @@ git commit -m "feat(api): add checklist-in-progress and opt-in ring-expiring not
 
 **Context:** Read section 7.6 of the experience doc again: days 1-2 of absence are silent; day 7 gets exactly one push (T7); the next month boundary gets exactly one email (T8); then silence, permanently, for that absence period. This means T7/T8 need their own "have we already sent this for this absence episode" check distinct from the daily budget (an absent user, by definition, has no same-day competing producer anyway, so this doesn't interact with `hasBudgetForToday`).
 
-- [ ] **Step 1: Add the Comeback Protocol producer**
+- [x] **Step 1: Add the Comeback Protocol producer**
+
+Done, with one deliberate deviation from this task's literal code: the outer
+gate shown here (`if (!settings.muted_templates.includes('comeback_day_7'))`)
+only checks ONE of the two templates `produceComebackProtocol` can send.
+Left as literally written, muting `comeback_month_boundary` alone would do
+nothing -- the outer gate would still let the call through (since
+`comeback_day_7` isn't muted), and the function would still insert the
+month-boundary email. That directly contradicts this same migration's own
+schema comment ("muting verdict-due pushes never touches review pushes" --
+i.e. each trigger's mute must be independent). Fixed by calling
+`produceComebackProtocol` unconditionally from `runForUser` and instead
+checking each template's own mute right before its own `insert(...)` call,
+inside the producer (passed `settings.muted_templates` in as a parameter).
 
 Modify `apps/api/src/modules/notifications/notifications.service.ts` — add to `runForUser` (this check runs independently of the daily-budget/quiet-hours gate above it, since an absent user's day-7/month-boundary message is the one exception that should still land even if, say, `ring_expiry_push_enabled` logic would otherwise be silent — but still respects quiet hours and mute):
 
@@ -1011,7 +1024,19 @@ Add the producer itself:
   }
 ```
 
-- [ ] **Step 2: Add live e2e test**
+- [x] **Step 2: Add live e2e test**
+
+Also deviated from the literal date arithmetic shown: computed
+`sevenDaysAgo` via `addDaysToKey(todayKeyInTimezone(timezone), -7)` (the
+project's own UTC-anchored date-key helper) instead of local `new
+Date().setDate(...)`. This machine's local timezone is Asia/Calcutta
+(UTC+5:30); local-time `setDate` arithmetic converted through
+`toISOString()` risks landing on the wrong UTC calendar day and producing an
+`absenceDays` of 6 or 8 instead of exactly 7, silently breaking the
+assertion instead of testing what it claims to. Confirmed via
+`user_streaks.upsert(...)` rather than `.update(...).eq(...)` too, since a
+fresh test user has no `user_streaks` row yet (this project's documented
+"no signup-time auto-create row" pattern).
 
 Modify `apps/api/test/notifications.e2e-spec.ts` — add:
 
@@ -1043,17 +1068,17 @@ Modify `apps/api/test/notifications.e2e-spec.ts` — add:
   });
 ```
 
-- [ ] **Step 3: Run it to verify it passes**
+- [x] **Step 3: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- notifications.e2e-spec`
-Expected: PASS (6/6). Note: `user_streaks` rows aren't auto-created on signup (this project's documented "no signup-time auto-create row" bug class, see CLAUDE.md) — confirm the test's `update` against `user_streaks` actually affects a row; if `user_streaks` has no row yet for a fresh test user, switch to `.upsert({ user_id: userId, last_qualifying_date: ... })` instead of `.update(...).eq(...)`, and verify which is actually needed by running the test, not by assuming.
+Expected: PASS (6/6). Confirmed: 6/6 passing, first run (the `.upsert(...)` fix and UTC-safe date-key arithmetic were applied proactively before the first run, per the concerns flagged above).
 
-- [ ] **Step 4: Run the full apps/api suite**
+- [x] **Step 4: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
-Expected: all green.
+Expected: all green. Confirmed: 51/51 unit, 41/41 e2e.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/notifications/notifications.service.ts apps/api/test/notifications.e2e-spec.ts

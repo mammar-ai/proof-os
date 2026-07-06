@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppModule } from '../src/app.module';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
+import { addDaysToKey, todayKeyInTimezone } from '../src/modules/ring/date-window';
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54331';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -192,5 +193,37 @@ describe('Notifications (e2e, live local Supabase)', () => {
     expect(rows).toHaveLength(1);
     expect(rows![0].template_key).toBe('checklist_run_in_progress');
     expect(rows![0].artifact_type).toBe('checklist_run');
+  });
+
+  it('sends exactly one comeback_day_7 push for a user absent 7 days, and does not repeat it the next run', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-f-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+
+    // Computed via the same UTC-anchored date-key arithmetic the producer
+    // itself uses (todayKeyInTimezone/addDaysToKey), not local Date.setDate()
+    // -- this machine's local timezone (Asia/Calcutta, UTC+5:30) can shift a
+    // local-time "7 days ago" onto the wrong UTC calendar date, which would
+    // make the producer compute an off-by-one absenceDays and silently fail
+    // this assertion instead of testing what it claims to.
+    const sevenDaysAgoKey = addDaysToKey(todayKeyInTimezone(timezone), -7);
+    // user_streaks has no signup-time auto-create row (this project's
+    // documented "no auto-create row" bug class) -- a fresh test user has no
+    // row yet, so .update(...).eq(...) would silently affect 0 rows. upsert
+    // instead.
+    await admin.from('user_streaks').upsert({ user_id: userId, last_qualifying_date: sevenDaysAgoKey });
+
+    await service.runProducersForAllUsers();
+
+    const { data: rows } = await admin.from('notification_outbox').select('*').eq('user_id', userId);
+    expect(rows).toHaveLength(1);
+    expect(rows![0].template_key).toBe('comeback_day_7');
+    expect(rows![0].artifact_type).toBe('user_streak');
+
+    // Running again (simulating the next tick, still the same absence episode) must not duplicate it.
+    await service.runProducersForAllUsers();
+    const { data: rowsAfter } = await admin.from('notification_outbox').select('id').eq('user_id', userId);
+    expect(rowsAfter).toHaveLength(1);
   });
 });

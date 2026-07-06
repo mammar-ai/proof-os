@@ -65,6 +65,18 @@ export class NotificationsService {
     }).format(now);
 
     if (isWithinQuietHours(nowTimeOfDay, settings.quiet_hours_start, settings.quiet_hours_end)) return;
+
+    // Comeback Protocol runs independently of the daily budget gate below --
+    // it only ever fires for a genuinely absent user, who by definition has
+    // no other same-day producer competing for the day's one push. It still
+    // respects quiet hours (checked above) and each of its two templates'
+    // own per-trigger mute (checked inside produceComebackProtocol, since a
+    // single call can produce either template and muting one must never
+    // silently suppress the other -- see user_settings.muted_templates'
+    // schema comment: "muting verdict-due pushes never touches review
+    // pushes").
+    await this.produceComebackProtocol(userId, timezone, settings.muted_templates);
+
     if (await this.hasBudgetForToday(userId, timezone)) return; // already has a row for "today" -- budget spent
 
     const weekdayShort = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(now);
@@ -207,6 +219,90 @@ export class NotificationsService {
       userId, // user_streaks' PK is user_id itself
     );
     return true;
+  }
+
+  /**
+   * T7 (day-7 push) / T8 (month-boundary email content). Each template's own
+   * mute is checked independently right before its insert -- see the call
+   * site's comment on why a single producer function covering two templates
+   * can't rely on one outer mute check.
+   */
+  private async produceComebackProtocol(userId: string, timezone: string, mutedTemplates: string[]): Promise<void> {
+    const { data: streak } = await this.supabase.client
+      .from('user_streaks')
+      .select('last_qualifying_date')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (!streak?.last_qualifying_date) return;
+
+    const today = todayKeyInTimezone(timezone);
+    const absenceDays = Math.floor(
+      (new Date(today).getTime() - new Date(streak.last_qualifying_date).getTime()) / 86_400_000,
+    );
+
+    const { data: due } = await this.supabase.client
+      .from('docket')
+      .select('decision_entry_id')
+      .eq('user_id', userId)
+      .lte('review_due_date', today);
+    const { count: ledgerCount } = await this.supabase.client
+      .from('decision_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId);
+
+    if (
+      absenceDays === 7 &&
+      !mutedTemplates.includes('comeback_day_7') &&
+      !(await this.alreadySentSince('comeback_day_7', userId, 6))
+    ) {
+      await this.insert(
+        userId,
+        'push',
+        'comeback_day_7',
+        {
+          dueCount: due?.length ?? 0,
+          ledgerCount: ledgerCount ?? 0,
+          why: 'It has been 7 days since your last qualifying act.',
+        },
+        'user_streak',
+        userId,
+      );
+      return;
+    }
+
+    // Month boundary: today is the 1st, and the absence spans back before this month started.
+    if (
+      today.endsWith('-01') &&
+      absenceDays >= 1 &&
+      !mutedTemplates.includes('comeback_month_boundary') &&
+      !(await this.alreadySentSince('comeback_month_boundary', userId, 27))
+    ) {
+      await this.insert(
+        userId,
+        'email',
+        'comeback_month_boundary',
+        {
+          dueCount: due?.length ?? 0,
+          ledgerCount: ledgerCount ?? 0,
+          why: 'A new month has started while you were away.',
+        },
+        'user_streak',
+        userId,
+      );
+    }
+  }
+
+  /** True if this exact template has already fired for this user within the last `withinDays` days -- prevents re-sending the same Comeback stage repeatedly for one absence episode. */
+  private async alreadySentSince(templateKey: string, userId: string, withinDays: number): Promise<boolean> {
+    const since = new Date();
+    since.setUTCDate(since.getUTCDate() - withinDays);
+    const { count } = await this.supabase.client
+      .from('notification_outbox')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('template_key', templateKey)
+      .gte('scheduled_for', since.toISOString());
+    return (count ?? 0) > 0;
   }
 
   private async insert(
