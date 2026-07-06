@@ -11,6 +11,7 @@ export interface UserSettingsUpdate {
   quietHoursStart: string;
   quietHoursEnd: string;
   notificationsEnabled: boolean;
+  mutedTemplates: string[];
 }
 
 export async function updateUserSettings(
@@ -34,6 +35,7 @@ export async function updateUserSettings(
       quiet_hours_start: update.quietHoursStart,
       quiet_hours_end: update.quietHoursEnd,
       notifications_enabled: update.notificationsEnabled,
+      muted_templates: update.mutedTemplates,
     })
     .eq("user_id", user.id);
 

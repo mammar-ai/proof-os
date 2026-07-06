@@ -11,6 +11,7 @@ interface SettingsFormProps {
     quiet_hours_start: string;
     quiet_hours_end: string;
     notifications_enabled: boolean;
+    muted_templates: string[];
   };
 }
 
@@ -24,8 +25,18 @@ const WEEKDAYS = [
   { value: 7, label: "Sun" },
 ];
 
+const MUTABLE_TEMPLATES = [
+  { key: "verdict_drop_single", label: "Verdict Drops (single)" },
+  { key: "verdict_drop_digest", label: "Verdict Drops (digest)" },
+  { key: "checklist_run_in_progress", label: "Checklist run reminders" },
+  { key: "ring_expiring", label: "Ring-expiring nudge" },
+  { key: "comeback_day_7", label: "Comeback message (day 7)" },
+  { key: "monthly_proof_report", label: "Monthly Proof Report email" },
+] as const;
+
 export function SettingsForm({ initial }: SettingsFormProps) {
   const [restDays, setRestDays] = useState<number[]>(initial.rest_days);
+  const [mutedTemplates, setMutedTemplates] = useState<string[]>(initial.muted_templates);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +48,12 @@ export function SettingsForm({ initial }: SettingsFormProps) {
     });
   }
 
+  function toggleMutedTemplate(key: string) {
+    setMutedTemplates((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    );
+  }
+
   async function handleSave() {
     setStatus("saving");
     const result = await updateUserSettings({
@@ -46,6 +63,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
       quietHoursStart: initial.quiet_hours_start,
       quietHoursEnd: initial.quiet_hours_end,
       notificationsEnabled: initial.notifications_enabled,
+      mutedTemplates,
     });
     if (result.ok) {
       setStatus("saved");
@@ -75,6 +93,26 @@ export function SettingsForm({ initial }: SettingsFormProps) {
               >
                 {d.label}
               </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-2 text-sm text-ink-muted">Muted notifications — per-trigger, off never affects the Ring</div>
+        <div className="flex flex-col gap-2">
+          {MUTABLE_TEMPLATES.map((t) => {
+            const muted = mutedTemplates.includes(t.key);
+            return (
+              <label key={t.key} className="flex items-center justify-between gap-3 text-sm text-ink">
+                {t.label}
+                <input
+                  type="checkbox"
+                  checked={muted}
+                  onChange={() => toggleMutedTemplate(t.key)}
+                  className="h-4 w-4 accent-[var(--accent-teal)]"
+                />
+              </label>
             );
           })}
         </div>

@@ -1215,7 +1215,7 @@ git commit -m "fix(api): prevent Comeback Protocol and Monthly Proof Report from
 
 **Context:** Read `apps/web/src/components/onboarding/step-constitution.tsx` first — reuse its six-laws copy verbatim rather than re-typing it (the experience doc requires the laws be "permanently available from Settings," identical content, not a rewrite). Read the current `apps/web/src/components/settings-form.tsx` and `apps/web/src/lib/actions/settings.ts` in full before editing.
 
-- [ ] **Step 1: Thread `mutedTemplates` through the settings action**
+- [x] **Step 1: Thread `mutedTemplates` through the settings action**
 
 Modify `apps/web/src/lib/actions/settings.ts`:
 
@@ -1262,7 +1262,7 @@ export async function updateUserSettings(
 }
 ```
 
-- [ ] **Step 2: Add mute toggles to the settings form**
+- [x] **Step 2: Add mute toggles to the settings form**
 
 Modify `apps/web/src/components/settings-form.tsx` — read the file first to match its exact current state/prop shape, then add a `mutedTemplates: string[]` field to both the props interface and local state, and a toggle-list UI section (checkbox per template key, matching the file's existing form-field visual pattern):
 
@@ -1279,7 +1279,7 @@ const MUTABLE_TEMPLATES = [
 
 Add a section rendering a checkbox per entry, toggling membership in the local `mutedTemplates` array state, and include `mutedTemplates` in the object passed to `updateUserSettings` on save. (Follow the exact JSX/state-update conventions already present in this file for the other settings fields — read them first, match the pattern, don't invent a new one.)
 
-- [ ] **Step 3: Add the permanently-available Integrity Constitution settings page**
+- [x] **Step 3: Add the permanently-available Integrity Constitution settings page**
 
 Read `apps/web/src/components/onboarding/step-constitution.tsx` in full, then create `apps/web/src/app/settings/constitution/page.tsx` reusing its exact law copy (the six laws verbatim, same header "How the game can't lie to you", same sub-header) but as a standalone page (no `onDone` callback, no "Understood" button gating anything — just a link back to `/settings`):
 
@@ -1326,16 +1326,16 @@ export default async function ConstitutionPage() {
 
 (If `step-constitution.tsx`'s actual law copy or presentation classes differ from what's assumed above, use the real ones from that file verbatim — this page must match it exactly, not approximate it.)
 
-- [ ] **Step 4: Link to it from Settings**
+- [x] **Step 4: Link to it from Settings**
 
 Modify `apps/web/src/app/settings/page.tsx` — add a link to `/settings/constitution` near the other settings sections (read the file first to place it consistently with the existing layout).
 
-- [ ] **Step 5: Run the full apps/web suite and build**
+- [x] **Step 5: Run the full apps/web suite and build**
 
 Run: `pnpm --filter @proof-os/web test && pnpm --filter @proof-os/web build`
 Expected: both clean.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/lib/actions/settings.ts apps/web/src/components/settings-form.tsx apps/web/src/app/settings/constitution/page.tsx apps/web/src/app/settings/page.tsx

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsForm } from "@/components/settings-form";
@@ -29,6 +30,9 @@ export default async function SettingsPage() {
       <SettingsForm initial={settings} />
       <AiProviderSettings initial={providerConfig} />
       <UnlocksSettings initiallyUnlocked={unlockedEverything} />
+      <Link href="/settings/constitution" className="text-sm text-ink-muted underline">
+        The Integrity Constitution
+      </Link>
     </main>
   );
 }
