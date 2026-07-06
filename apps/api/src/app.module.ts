@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { HealthController } from './modules/health/health.controller';
@@ -16,9 +17,13 @@ import { ChecklistDraftController } from './modules/ai/checklist-draft.controlle
 import { ChecklistDraftService } from './modules/ai/checklist-draft.service';
 import { ReceiptsController } from './modules/receipts/receipts.controller';
 import { ReceiptsService } from './modules/receipts/receipts.service';
+import { DispatcherService } from './modules/notifications/dispatcher.service';
+import { NotificationsService } from './modules/notifications/notifications.service';
+import { NotificationsController } from './modules/notifications/notifications.controller';
+import { NOTIFICATION_SENDER, ConsoleNotificationSender } from './modules/notifications/notification-sender';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true })],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), ScheduleModule.forRoot()],
   controllers: [
     AppController,
     HealthController,
@@ -28,6 +33,7 @@ import { ReceiptsService } from './modules/receipts/receipts.service';
     ProviderConfigController,
     ChecklistDraftController,
     ReceiptsController,
+    NotificationsController,
   ],
   providers: [
     AppService,
@@ -38,6 +44,9 @@ import { ReceiptsService } from './modules/receipts/receipts.service';
     ProviderConfigService,
     ChecklistDraftService,
     ReceiptsService,
+    DispatcherService,
+    NotificationsService,
+    { provide: NOTIFICATION_SENDER, useClass: ConsoleNotificationSender },
   ],
 })
 export class AppModule {}

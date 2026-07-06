@@ -121,12 +121,12 @@ git commit -m "feat(schema): add user_settings.muted_templates for per-trigger n
 
 **Context:** This task builds the shared plumbing every producer (Tasks 3-6) will call. No producer logic lives here — just: is-it-quiet-hours-right-now, is-it-the-verdict-drop-window, the pluggable sender, and the dispatch loop. Read `apps/api/src/modules/ring/date-window.ts` first (`dateKeyInTimezone`/`todayKeyInTimezone` already exist — reuse them, don't reimplement).
 
-- [ ] **Step 1: Add `@nestjs/schedule`**
+- [x] **Step 1: Add `@nestjs/schedule`**
 
 Run: `cd apps/api && corepack pnpm add @nestjs/schedule`
 Expected: added to `apps/api/package.json` dependencies.
 
-- [ ] **Step 2: Write the failing unit tests for the pure rule functions**
+- [x] **Step 2: Write the failing unit tests for the pure rule functions**
 
 Create `apps/api/src/modules/notifications/notification-rules.spec.ts`:
 
@@ -159,12 +159,12 @@ describe('isVerdictDropWindow', () => {
 });
 ```
 
-- [ ] **Step 3: Run it to verify it fails**
+- [x] **Step 3: Run it to verify it fails**
 
 Run: `cd apps/api && pnpm test -- notification-rules`
 Expected: FAIL — module not found.
 
-- [ ] **Step 4: Implement the pure rule functions**
+- [x] **Step 4: Implement the pure rule functions**
 
 Create `apps/api/src/modules/notifications/notification-rules.ts`:
 
@@ -204,12 +204,12 @@ export function isVerdictDropWindow(
 }
 ```
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `cd apps/api && pnpm test -- notification-rules`
 Expected: PASS.
 
-- [ ] **Step 6: Write the sender interface + stub implementation**
+- [x] **Step 6: Write the sender interface + stub implementation**
 
 Create `apps/api/src/modules/notifications/notification-sender.ts`:
 
@@ -251,7 +251,7 @@ export class ConsoleNotificationSender implements NotificationSender {
 }
 ```
 
-- [ ] **Step 7: Write the dispatcher service**
+- [x] **Step 7: Write the dispatcher service**
 
 Create `apps/api/src/modules/notifications/dispatcher.service.ts`:
 
@@ -324,7 +324,7 @@ export class DispatcherService {
 }
 ```
 
-- [ ] **Step 8: Write the manual dispatch controller**
+- [x] **Step 8: Write the manual dispatch controller**
 
 Create `apps/api/src/modules/notifications/notifications.controller.ts`:
 
@@ -358,7 +358,7 @@ export class NotificationsController {
 }
 ```
 
-- [ ] **Step 9: Wire the module into `app.module.ts`**
+- [x] **Step 9: Wire the module into `app.module.ts`**
 
 Modify `apps/api/src/app.module.ts` — add the import, `ScheduleModule.forRoot()` to `imports`, and register the new controller/providers (read the file first to match its existing structure exactly before editing; append rather than reordering existing entries):
 
@@ -380,12 +380,12 @@ Add `ScheduleModule.forRoot()` to the `imports` array (alongside the existing `C
 
 (`NotificationsService` itself is written in Task 3, since its full body depends on the producers — for this task, create a minimal placeholder so the module compiles: `apps/api/src/modules/notifications/notifications.service.ts` with just `@Injectable() export class NotificationsService { async runProducersForAllUsers(): Promise<void> {} }` — Task 3 replaces this with the real implementation.)
 
-- [ ] **Step 10: Run the full apps/api suite and build**
+- [x] **Step 10: Run the full apps/api suite and build**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e && pnpm build`
 Expected: all green, clean build (the new module compiles and boots even with `NotificationsService` still a placeholder).
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add apps/api/package.json apps/api/src/modules/notifications apps/api/src/app.module.ts
