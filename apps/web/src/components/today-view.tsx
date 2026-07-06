@@ -130,6 +130,12 @@ export function TodayView({
           <a href="/settings" className="underline">
             Settings
           </a>
+          <a href="/judgment" className="underline">
+            Judgment
+          </a>
+          <a href="/receipts" className="underline">
+            Receipts
+          </a>
         </nav>
       </header>
 
