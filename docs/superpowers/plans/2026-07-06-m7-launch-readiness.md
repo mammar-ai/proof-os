@@ -598,7 +598,7 @@ git commit -m "feat(web): add a real landing page for signed-out visitors"
 
 **Context:** Read the current file first (it's short). This is a visual-only pass — the same `supabase.auth.signInWithOtp` call, the same `emailRedirectTo` value, the same `sent`/`error` state semantics must all remain. The only functional addition is a `submitting` guard to prevent a double-submit while the request is in flight, which doesn't change the auth call's arguments or behavior.
 
-- [ ] **Step 1: Replace the component**
+- [x] **Step 1: Replace the component**
 
 Modify `apps/web/src/app/login/page.tsx`:
 
@@ -685,11 +685,11 @@ export default function LoginPage() {
 }
 ```
 
-- [ ] **Step 2: Verify manually**
+- [x] **Step 2: Verify manually**
 
 Run: `pnpm --filter @proof-os/web dev`, visit `/login`. Confirm: entering an email and submitting still calls `signInWithOtp` (check the Network tab or trust the unchanged call site), the button disables and reads "Sending…" while in flight, and the same `sent`-state confirmation copy appears after. Then re-run `apps/web/test/integration/magic-link.test.ts` (`pnpm --filter @proof-os/web test -- magic-link`) to confirm the underlying auth round-trip this page depends on is still untouched — this test talks to Supabase directly and doesn't render this component, but it's the closest existing regression check for the auth flow this page triggers.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/src/app/login/page.tsx
