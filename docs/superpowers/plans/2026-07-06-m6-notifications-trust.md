@@ -745,7 +745,7 @@ git commit -m "feat(api): add the Verdict Drop producer, proving budget/whitelis
 
 **Context:** Both slot into `runForUser`'s priority chain after the Verdict Drop check, each still gated by the same `hasBudgetForToday`/mute checks already proven in Task 3. T5: a checklist run started (has `started_at`) but not completed (`completed_at IS NULL`) today. T6 is opt-in (`ring_expiry_push_enabled`) and fires when the user's day is ending soon with the Ring not yet closed.
 
-- [ ] **Step 1: Extend `runForUser` with both producers**
+- [x] **Step 1: Extend `runForUser` with both producers**
 
 Modify `apps/api/src/modules/notifications/notifications.service.ts` — replace the `runForUser` method's trailing comment with real calls, and add the two new private methods:
 
@@ -864,7 +864,7 @@ Wire it into `runForUser` (append after the checklist-in-progress check, before 
 
 Add `ring_expiry_push_enabled: boolean;` to the `SettingsRow` interface and `, ring_expiry_push_enabled` to the `user_settings!inner(...)` select string in `runProducersForAllUsers`.
 
-- [ ] **Step 2: Add live e2e tests**
+- [x] **Step 2: Add live e2e tests**
 
 Modify `apps/api/test/notifications.e2e-spec.ts` — add:
 
@@ -899,17 +899,17 @@ Modify `apps/api/test/notifications.e2e-spec.ts` — add:
   });
 ```
 
-- [ ] **Step 3: Run it to verify it passes**
+- [x] **Step 3: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- notifications.e2e-spec`
-Expected: PASS (5/5).
+Expected: PASS (5/5). Confirmed: 5/5 passing.
 
-- [ ] **Step 4: Run the full apps/api suite**
+- [x] **Step 4: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
-Expected: all green.
+Expected: all green. Confirmed: 51/51 unit, 40/40 e2e.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/notifications/notifications.service.ts apps/api/test/notifications.e2e-spec.ts

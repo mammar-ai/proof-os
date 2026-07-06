@@ -161,4 +161,36 @@ describe('Notifications (e2e, live local Supabase)', () => {
     const { data: rows } = await admin.from('notification_outbox').select('id').eq('user_id', userId);
     expect(rows).toHaveLength(0);
   });
+
+  it('sends a checklist-in-progress notification for a started-but-not-completed run today', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-e-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+    // Push the drop window far away so it doesn't pre-empt this check.
+    await admin
+      .from('user_settings')
+      .update({ verdict_drop_dow: (nowInTimezone(timezone).isoWeekday % 7) + 1 })
+      .eq('user_id', userId);
+
+    const { data: checklist } = await admin
+      .from('checklists')
+      .insert({ user_id: userId, name: 'Morning Launch', checklist_type: 'read_do' })
+      .select('id')
+      .single();
+    const today = new Date().toISOString().slice(0, 10);
+    await admin.from('checklist_runs').insert({
+      checklist_id: checklist!.id,
+      user_id: userId,
+      run_date: today,
+      started_at: new Date().toISOString(),
+    });
+
+    await service.runProducersForAllUsers();
+
+    const { data: rows } = await admin.from('notification_outbox').select('*').eq('user_id', userId);
+    expect(rows).toHaveLength(1);
+    expect(rows![0].template_key).toBe('checklist_run_in_progress');
+    expect(rows![0].artifact_type).toBe('checklist_run');
+  });
 });

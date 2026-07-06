@@ -34,6 +34,7 @@ interface SettingsRow {
   quiet_hours_start: string;
   quiet_hours_end: string;
   muted_templates: string[];
+  ring_expiry_push_enabled: boolean;
 }
 
 @Injectable()
@@ -45,7 +46,7 @@ export class NotificationsService {
     const { data: users } = await this.supabase.client
       .from('users')
       .select(
-        'id, timezone, user_settings!inner(verdict_drop_dow, verdict_drop_time, quiet_hours_start, quiet_hours_end, muted_templates, notifications_enabled)',
+        'id, timezone, user_settings!inner(verdict_drop_dow, verdict_drop_time, quiet_hours_start, quiet_hours_end, muted_templates, notifications_enabled, ring_expiry_push_enabled)',
       )
       .eq('user_settings.notifications_enabled', true);
 
@@ -72,11 +73,27 @@ export class NotificationsService {
     if (
       isVerdictDropWindow(nowIsoWeekday, nowTimeOfDay, settings.verdict_drop_dow, settings.verdict_drop_time) &&
       !settings.muted_templates.includes('verdict_drop_single') &&
-      !settings.muted_templates.includes('verdict_drop_digest')
+      !settings.muted_templates.includes('verdict_drop_digest') &&
+      (await this.produceVerdictDrop(userId, timezone))
     ) {
-      await this.produceVerdictDrop(userId, timezone);
+      return;
     }
-    // Comeback Protocol, checklist-in-progress, ring-expiring: Tasks 4-5.
+
+    if (
+      !settings.muted_templates.includes('checklist_run_in_progress') &&
+      (await this.produceChecklistInProgress(userId, timezone))
+    ) {
+      return;
+    }
+
+    if (
+      settings.ring_expiry_push_enabled &&
+      !settings.muted_templates.includes('ring_expiring') &&
+      (await this.produceRingExpiring(userId, timezone))
+    ) {
+      return;
+    }
+    // Comeback Protocol, monthly report: Tasks 5-6.
   }
 
   /** True if an outbox row already exists whose scheduled_for falls on "today" in the user's timezone. */
@@ -94,7 +111,8 @@ export class NotificationsService {
     return (data ?? []).some((r) => dateKeyInTimezone(new Date(r.scheduled_for), timezone) === today);
   }
 
-  private async produceVerdictDrop(userId: string, timezone: string): Promise<void> {
+  /** Returns true if it actually inserted a row, so the priority chain can fall through when it didn't. */
+  private async produceVerdictDrop(userId: string, timezone: string): Promise<boolean> {
     const { data: due } = await this.supabase.client
       .from('docket')
       .select('decision_entry_id, decision_summary, tripwire, review_due_date')
@@ -102,7 +120,7 @@ export class NotificationsService {
       .lte('review_due_date', todayKeyInTimezone(timezone))
       .order('review_due_date', { ascending: true });
 
-    if (!due || due.length === 0) return; // nothing due -- silence is correct, not a bug
+    if (!due || due.length === 0) return false; // nothing due -- silence is correct, not a bug
 
     const oldest = due[0];
     if (due.length === 1) {
@@ -133,6 +151,62 @@ export class NotificationsService {
         oldest.decision_entry_id,
       );
     }
+    return true;
+  }
+
+  /** A checklist run started today but not yet completed -- T5. */
+  private async produceChecklistInProgress(userId: string, timezone: string): Promise<boolean> {
+    const today = todayKeyInTimezone(timezone);
+    const { data: runs } = await this.supabase.client
+      .from('checklist_runs')
+      .select('id, checklist_id, started_at, checklists(name)')
+      .eq('user_id', userId)
+      .eq('run_date', today)
+      .is('completed_at', null)
+      .not('started_at', 'is', null)
+      .order('started_at', { ascending: true })
+      .limit(1);
+
+    const run = (runs ?? [])[0] as { id: string; checklists: { name: string } | { name: string }[] } | undefined;
+    if (!run) return false;
+
+    const checklistName = Array.isArray(run.checklists) ? run.checklists[0]?.name : run.checklists?.name;
+    await this.insert(
+      userId,
+      'push',
+      'checklist_run_in_progress',
+      { checklistName, why: 'A checklist run you started today is still open.' },
+      'checklist_run',
+      run.id,
+    );
+    return true;
+  }
+
+  /** Opt-in (user_settings.ring_expiry_push_enabled). Fires in the last ~3 local hours of the day if the Ring hasn't closed yet -- T6. */
+  private async produceRingExpiring(userId: string, timezone: string): Promise<boolean> {
+    const now = new Date();
+    const localHour = Number(
+      new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hour12: false }).format(now),
+    );
+    if (localHour < 21) return false; // only in the last ~3 hours of the local day
+
+    const { data: streak } = await this.supabase.client
+      .from('user_streaks')
+      .select('last_qualifying_date')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const today = todayKeyInTimezone(timezone);
+    if (streak?.last_qualifying_date === today) return false; // Ring already closed today
+
+    await this.insert(
+      userId,
+      'push',
+      'ring_expiring',
+      { why: 'Your ring closes soon and no qualifying act has happened yet today.' },
+      'user_streak',
+      userId, // user_streaks' PK is user_id itself
+    );
+    return true;
   }
 
   private async insert(
