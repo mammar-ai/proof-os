@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { stakePreview } from "@proof-os/shared";
 import { createAndSealDecision } from "@/lib/actions/decisions";
+import { DECISION_DOMAINS } from "@/lib/decision-validation";
 import type { RatingCurrent } from "@/lib/actions/decisions";
 
 interface DecisionCaptureFormProps {
@@ -16,6 +17,14 @@ function defaultReviewDate(): string {
   return d.toISOString().slice(0, 10);
 }
 
+const DOMAIN_LABELS: Record<(typeof DECISION_DOMAINS)[number], string> = {
+  work: "Work",
+  financial: "Financial",
+  relationship: "Relationship",
+  health: "Health",
+  other: "Other",
+};
+
 export function DecisionCaptureForm({ rating }: DecisionCaptureFormProps) {
   const router = useRouter();
   const [decisionSummary, setDecisionSummary] = useState("");
@@ -27,6 +36,7 @@ export function DecisionCaptureForm({ rating }: DecisionCaptureFormProps) {
   const [keyAssumptions, setKeyAssumptions] = useState("");
   const [tripwire, setTripwire] = useState("");
   const [reviewDueDate, setReviewDueDate] = useState(defaultReviewDate());
+  const [domain, setDomain] = useState<(typeof DECISION_DOMAINS)[number] | "">("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -41,6 +51,10 @@ export function DecisionCaptureForm({ rating }: DecisionCaptureFormProps) {
   }, [rating, confidencePct]);
 
   async function handleSeal() {
+    if (!domain) {
+      setError("Pick a domain for this decision.");
+      return;
+    }
     setSubmitting(true);
     const result = await createAndSealDecision({
       decisionSummary,
@@ -54,6 +68,7 @@ export function DecisionCaptureForm({ rating }: DecisionCaptureFormProps) {
       tripwire,
       emotionalState: null,
       reviewDueDate,
+      domain,
     });
     setSubmitting(false);
     if (!result.ok) {
@@ -74,6 +89,24 @@ export function DecisionCaptureForm({ rating }: DecisionCaptureFormProps) {
           rows={2}
           className="bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
         />
+      </div>
+
+      <div className="glass flex flex-col gap-2 rounded-2xl p-4">
+        <label className="text-xs uppercase tracking-wide text-ink-muted">Domain</label>
+        <div className="flex flex-wrap gap-2">
+          {DECISION_DOMAINS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setDomain(d)}
+              className={`rounded-xl px-3 py-1.5 text-xs ${
+                domain === d ? "gradient-accent text-bg" : "glass text-ink-muted"
+              }`}
+            >
+              {DOMAIN_LABELS[d]}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="glass flex flex-col gap-2 rounded-2xl p-4">

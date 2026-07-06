@@ -1,8 +1,12 @@
+export const DECISION_DOMAINS = ["work", "financial", "relationship", "health", "other"] as const;
+export type DecisionDomain = (typeof DECISION_DOMAINS)[number];
+
 export interface DecisionCaptureInput {
   decisionSummary: string;
   expectedOutcome: string;
   confidencePct: number;
   reviewDueDate: string; // YYYY-MM-DD
+  domain: string;
 }
 
 export type ValidationResult = { ok: true } | { ok: false; error: string };
@@ -23,6 +27,9 @@ export function validateDecisionCapture(
   }
   if (input.reviewDueDate <= todayKey) {
     return { ok: false, error: "Review date must be in the future." };
+  }
+  if (!DECISION_DOMAINS.includes(input.domain as DecisionDomain)) {
+    return { ok: false, error: "Pick a domain for this decision." };
   }
   return { ok: true };
 }

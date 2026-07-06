@@ -1564,7 +1564,7 @@ git commit -m "feat(schema): add decision_entries.domain and decision_calibratio
 
 **Context:** Read all four files in full first. Only `createAndSealDecision` (the manual `/decisions/new` flow) gets a required domain field — onboarding's `createSeedDecision`/`createLiveWireDecision`/`createMicroDecision` (in `apps/web/src/lib/actions/onboarding.ts`) are deliberately left untouched, keeping onboarding frictionless; their decisions simply have `domain = NULL`.
 
-- [ ] **Step 1: Write the failing validation test**
+- [x] **Step 1: Write the failing validation test**
 
 Modify `apps/web/test/decision-validation.test.ts` — add:
 
@@ -1597,12 +1597,12 @@ describe("validateDecisionCapture -- domain", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd apps/web && pnpm test -- decision-validation`
 Expected: FAIL — `DECISION_DOMAINS` not exported, `domain` not accepted by `DecisionCaptureInput`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Modify `apps/web/src/lib/decision-validation.ts` — update `DecisionCaptureInput` and `validateDecisionCapture`:
 
@@ -1646,12 +1646,12 @@ export function validateDecisionCapture(
 
 Note: this widens `DecisionCaptureInput` to require `domain`. Check every existing caller of `validateDecisionCapture` (`apps/web/src/lib/actions/decisions.ts`'s `createAndSealDecision`, and `apps/web/src/lib/actions/onboarding.ts`'s `createLiveWireDecision`/`createMicroDecision`) — the onboarding callers must keep working without collecting a domain from the user, so pass a literal `domain: "other"` at those call sites (their decisions are deliberately uncategorized in spirit, but the validator requires *a* value from the fixed set; "other" is the correct default for decisions that were never meant to be user-categorized in the first place — these onboarding decisions still get `domain: null` in the actual database INSERT, per Step 4 below, since the two onboarding actions do NOT pass `input.domain` through to the insert, only through validation).
 
-- [ ] **Step 4: Run the tests to verify they pass, then fix the onboarding callers**
+- [x] **Step 4: Run the tests to verify they pass, then fix the onboarding callers**
 
 Run: `cd apps/web && pnpm test -- decision-validation`
 Expected: PASS for the new tests. Then run the FULL web suite: `pnpm --filter @proof-os/web test` — expect `onboarding-validation.test.ts` and any test exercising `validateDecisionCapture` indirectly to still pass; if `pnpm --filter @proof-os/web build`'s `tsc` check fails because `apps/web/src/lib/actions/onboarding.ts`'s calls to `validateDecisionCapture` are missing the now-required `domain` field, fix those two call sites (in `createLiveWireDecision` and `createMicroDecision`) by adding `domain: "other"` to the object passed to `validateDecisionCapture` — do NOT add a `domain` field to the actual `decision_entries` INSERT in `insertLiveWireDecision` (onboarding decisions keep `domain = NULL` in the database; the literal `"other"` above exists only to satisfy the validator's required field, not to actually categorize these decisions).
 
-- [ ] **Step 5: Thread `domain` through `createAndSealDecision`**
+- [x] **Step 5: Thread `domain` through `createAndSealDecision`**
 
 Modify `apps/web/src/lib/actions/decisions.ts` — update `createAndSealDecision`'s input type and insert:
 
@@ -1716,7 +1716,7 @@ export async function createAndSealDecision(input: {
 }
 ```
 
-- [ ] **Step 6: Add the domain field to the capture form**
+- [x] **Step 6: Add the domain field to the capture form**
 
 Modify `apps/web/src/components/decision-capture-form.tsx` — add the import, state, a required domain selector, and thread it through `handleSeal`:
 
@@ -1934,17 +1934,19 @@ export function DecisionCaptureForm({ rating }: DecisionCaptureFormProps) {
 }
 ```
 
-- [ ] **Step 7: Run the full apps/web suite and build**
+- [x] **Step 7: Run the full apps/web suite and build**
 
 Run: `pnpm --filter @proof-os/web test && pnpm --filter @proof-os/web build`
 Expected: both clean.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/web/src/lib/decision-validation.ts apps/web/test/decision-validation.test.ts apps/web/src/lib/actions/decisions.ts apps/web/src/lib/actions/onboarding.ts apps/web/src/components/decision-capture-form.tsx
 git commit -m "feat(web): require a domain on manual decision capture, feeding the domain breakdown"
 ```
+
+**Deviation from plan, forced by TypeScript, not a judgment call:** widening `DecisionCaptureInput` to require `domain: string` also makes the pre-existing `valid` object at the top of `decision-validation.test.ts` (used by the original `describe("validateDecisionCapture", ...)` block, predating this task) fail `tsc` -- `apps/web/tsconfig.json`'s `include` covers `**/*.ts`, so `next build`'s TypeScript pass checks test files too, not just app code. Added `domain: "work"` to that shared `valid` object so `pnpm --filter @proof-os/web build` stays clean; this does not change any existing test's behavior (every failure-path test in that block returns before validation reaches the domain check).
 
 ---
 

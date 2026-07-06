@@ -74,6 +74,7 @@ export async function createAndSealDecision(input: {
   tripwire: string;
   emotionalState: string | null;
   reviewDueDate: string;
+  domain: string;
 }): Promise<{ ok: boolean; error?: string; id?: string }> {
   const { supabase, user } = await requireUser();
   if (!user) return { ok: false, error: "Not signed in." };
@@ -83,6 +84,7 @@ export async function createAndSealDecision(input: {
     expectedOutcome: input.expectedOutcome,
     confidencePct: input.confidencePct,
     reviewDueDate: input.reviewDueDate,
+    domain: input.domain,
   });
   if (!check.ok) return { ok: false, error: check.error };
 
@@ -107,6 +109,7 @@ export async function createAndSealDecision(input: {
       emotional_state: input.emotionalState,
       review_due_date: input.reviewDueDate,
       stakes_tier: stakesTier,
+      domain: input.domain,
       sealed_at: new Date().toISOString(),
     })
     .select("id")

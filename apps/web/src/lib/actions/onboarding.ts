@@ -139,6 +139,7 @@ export async function createLiveWireDecision(
     expectedOutcome: input.expectedOutcome,
     confidencePct: input.confidencePct,
     reviewDueDate: input.reviewDueDate,
+    domain: "other",
   });
   if (!check.ok) return { ok: false, error: check.error };
 
@@ -180,6 +181,7 @@ export async function createMicroDecision(
     expectedOutcome: input.expectedOutcome,
     confidencePct: input.confidencePct,
     reviewDueDate,
+    domain: "other",
   });
   if (!check.ok) return { ok: false, error: check.error };
 

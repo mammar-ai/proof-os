@@ -3,6 +3,7 @@ import {
   validateDecisionCapture,
   assertNoSealedFieldEdit,
   resolveStakesTier,
+  DECISION_DOMAINS,
 } from "../src/lib/decision-validation";
 
 describe("validateDecisionCapture", () => {
@@ -11,6 +12,7 @@ describe("validateDecisionCapture", () => {
     expectedOutcome: "Conversion rate holds or improves",
     confidencePct: 70,
     reviewDueDate: "2026-08-01",
+    domain: "work",
   };
 
   it("accepts a fully filled capture", () => {
@@ -73,6 +75,31 @@ describe("assertNoSealedFieldEdit", () => {
     expect(() => assertNoSealedFieldEdit({ chosenOption: "different" })).toThrow(
       "chosenOption is immutable once sealed",
     );
+  });
+});
+
+describe("validateDecisionCapture -- domain", () => {
+  const base = {
+    decisionSummary: "Whether to raise prices",
+    expectedOutcome: "Revenue increases without losing customers",
+    confidencePct: 70,
+    reviewDueDate: "2099-01-01",
+  };
+
+  it("rejects a missing domain", () => {
+    const result = validateDecisionCapture({ ...base, domain: undefined as unknown as string });
+    expect(result).toEqual({ ok: false, error: "Pick a domain for this decision." });
+  });
+
+  it("rejects a domain outside the fixed set", () => {
+    const result = validateDecisionCapture({ ...base, domain: "hobby" });
+    expect(result).toEqual({ ok: false, error: "Pick a domain for this decision." });
+  });
+
+  it("accepts every domain in the fixed set", () => {
+    for (const domain of DECISION_DOMAINS) {
+      expect(validateDecisionCapture({ ...base, domain })).toEqual({ ok: true });
+    }
   });
 });
 
