@@ -1168,7 +1168,7 @@ git commit -m "feat(web): add the weekly review interview screen"
 
 **Context:** Read `apps/web/src/components/decision-capture-form.tsx` and `apps/web/src/lib/actions/decisions.ts`'s `createAndSealDecision` in full first — **do not modify `createAndSealDecision`'s contract**. This task's confirm-and-seal step calls it exactly as the manual form does; only the confidence value and other fields are pre-filled from the AI draft, editable before the same seal call.
 
-- [ ] **Step 1: Write the schema**
+- [x] **Step 1: Write the schema**
 
 Create `apps/api/src/modules/ai/decision-capture-schema.ts`:
 
@@ -1217,7 +1217,7 @@ export const DecisionCaptureDraftSchema = z.object({
 export type DecisionCaptureDraft = z.infer<typeof DecisionCaptureDraftSchema>;
 ```
 
-- [ ] **Step 2: Write the service**
+- [x] **Step 2: Write the service**
 
 Create `apps/api/src/modules/ai/decision-capture-interview.service.ts`:
 
@@ -1258,7 +1258,7 @@ export class DecisionCaptureInterviewService {
 
 Note: this service does NOT write to `decision_entries` — the draft is purely advisory. `createAndSealDecision` (unmodified, in `apps/web/src/lib/actions/decisions.ts`) remains the only path that ever inserts a sealed decision, called from the web-side confirm-and-seal step below with whatever values the user confirms.
 
-- [ ] **Step 3: Write the controller**
+- [x] **Step 3: Write the controller**
 
 Create `apps/api/src/modules/ai/decision-capture-interview.controller.ts`:
 
@@ -1291,11 +1291,11 @@ export class DecisionCaptureInterviewController {
 }
 ```
 
-- [ ] **Step 4: Wire into `app.module.ts`**
+- [x] **Step 4: Wire into `app.module.ts`**
 
 Modify `apps/api/src/app.module.ts` — add `DecisionCaptureInterviewController` to `controllers`, `DecisionCaptureInterviewService` to `providers`.
 
-- [ ] **Step 5: Write the live e2e test**
+- [x] **Step 5: Write the live e2e test**
 
 Create `apps/api/test/decision-capture-interview.e2e-spec.ts` — mirror `weekly-review.e2e-spec.ts`'s exact structure (same `createSignedInUser` helper), with one test:
 
@@ -1315,12 +1315,12 @@ Create `apps/api/test/decision-capture-interview.e2e-spec.ts` — mirror `weekly
 
 (Full file: same imports, `SUPABASE_URL`/`ANON_KEY`/`SERVICE_ROLE_KEY`/`TEST_PASSWORD` constants, `createSignedInUser` helper, `beforeAll`/`afterAll` exactly as `weekly-review.e2e-spec.ts` — this is a small, self-contained file, write it in full following that exact pattern rather than importing across test files.)
 
-- [ ] **Step 6: Run it to verify it passes**
+- [x] **Step 6: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- decision-capture-interview.e2e-spec`
 Expected: PASS (1/1).
 
-- [ ] **Step 7: Write the web-side action + component**
+- [x] **Step 7: Write the web-side action + component**
 
 Create `apps/web/src/lib/actions/decision-capture-interview.ts` — mirror `apps/web/src/lib/actions/weekly-review.ts`'s exact `apiFetch` helper pattern, targeting `/ai/decision-capture/*` instead:
 
@@ -1379,16 +1379,16 @@ export async function completeDecisionCaptureInterview(sessionId: string): Promi
 
 Create `apps/web/src/components/decision-capture-interview.tsx` — a chat UI identical in structure to `weekly-review-interview.tsx` (start/turn loop/complete), except on completion it renders the SAME confirm-and-seal fields `decision-capture-form.tsx` already has (confidence slider defaulting to the draft's `confidence_pct`, editable; decision summary, tripwire, etc. pre-filled, editable), and its final "Seal this decision" button calls the existing, unmodified `createAndSealDecision` from `apps/web/src/lib/actions/decisions.ts` — not a new insert path. Read `decision-capture-form.tsx` in full and reuse its exact form-field JSX/state pattern for the post-draft editing step, changing only the initial state values to come from the AI draft instead of empty strings.
 
-- [ ] **Step 8: Add an entry point from the decision capture page**
+- [x] **Step 8: Add an entry point from the decision capture page**
 
 Modify `apps/web/src/app/decisions/new/page.tsx` — add a toggle (or a second button) between "Talk it through with AI" (rendering `DecisionCaptureInterview`, only if a provider is connected) and the existing manual `DecisionCaptureForm` — read the current file first to see its exact current structure before adding this, and preserve the existing manual-form path completely unchanged.
 
-- [ ] **Step 9: Run the full workspace suite and build**
+- [x] **Step 9: Run the full workspace suite and build**
 
 Run: `pnpm -r build && pnpm -r test` (unit) and `cd apps/api && pnpm test:e2e` (e2e)
 Expected: all clean.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add apps/api/src/modules/ai/decision-capture-schema.ts apps/api/src/modules/ai/decision-capture-interview.service.ts apps/api/src/modules/ai/decision-capture-interview.controller.ts apps/api/src/app.module.ts apps/api/test/decision-capture-interview.e2e-spec.ts apps/web/src/lib/actions/decision-capture-interview.ts apps/web/src/components/decision-capture-interview.tsx apps/web/src/app/decisions/new/page.tsx

@@ -17,6 +17,8 @@ import { ChecklistDraftController } from './modules/ai/checklist-draft.controlle
 import { ChecklistDraftService } from './modules/ai/checklist-draft.service';
 import { WeeklyReviewController } from './modules/ai/weekly-review.controller';
 import { WeeklyReviewService } from './modules/ai/weekly-review.service';
+import { DecisionCaptureInterviewController } from './modules/ai/decision-capture-interview.controller';
+import { DecisionCaptureInterviewService } from './modules/ai/decision-capture-interview.service';
 import { ConversationService } from './modules/ai/conversation.service';
 import { CitationVerificationService } from './modules/ai/citation-verification.service';
 import { ReceiptsController } from './modules/receipts/receipts.controller';
@@ -39,6 +41,7 @@ import { AccountService } from './modules/account/account.service';
     ProviderConfigController,
     ChecklistDraftController,
     WeeklyReviewController,
+    DecisionCaptureInterviewController,
     ReceiptsController,
     NotificationsController,
     AccountController,
@@ -52,6 +55,7 @@ import { AccountService } from './modules/account/account.service';
     ProviderConfigService,
     ChecklistDraftService,
     WeeklyReviewService,
+    DecisionCaptureInterviewService,
     ConversationService,
     CitationVerificationService,
     ReceiptsService,
