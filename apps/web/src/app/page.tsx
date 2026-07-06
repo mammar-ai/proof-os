@@ -9,13 +9,14 @@ import { getRatingCurrent, getDocket } from "@/lib/actions/decisions";
 import { evaluateReceipts } from "@/lib/actions/receipts";
 import { TodayView } from "@/components/today-view";
 import { ReceiptMoment } from "@/components/receipt-moment";
+import { LandingPage } from "@/components/landing-page";
 
 export default async function Home() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) return <LandingPage />;
 
   const { data: profile } = await supabase
     .from("users")

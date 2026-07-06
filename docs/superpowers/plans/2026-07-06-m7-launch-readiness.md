@@ -393,7 +393,7 @@ git commit -m "docs: add a from-scratch deployment guide (Render + Vercel + host
 
 **Context:** Read `apps/web/src/app/page.tsx` first — today, `if (!user) redirect("/login")` fires immediately, so there is no marketing/explainer surface at all. This task replaces that one branch with a rendered component; every other branch (onboarding gate, the full Today-screen data fetch) is untouched.
 
-- [ ] **Step 1: Write `landing-page.tsx`**
+- [x] **Step 1: Write `landing-page.tsx`**
 
 Create `apps/web/src/components/landing-page.tsx`:
 
@@ -508,7 +508,7 @@ export function LandingPage() {
 }
 ```
 
-- [ ] **Step 2: Wire it into `page.tsx`**
+- [x] **Step 2: Wire it into `page.tsx`**
 
 Modify `apps/web/src/app/page.tsx` — change only the `!user` branch:
 
@@ -572,7 +572,7 @@ export default async function Home() {
 
 This also means an anonymous visit no longer triggers the signed-in data fetch at all (it never did meaningfully, since `redirect()` throws before reaching it — this is not a behavior change, just now explicit).
 
-- [ ] **Step 3: Verify manually**
+- [x] **Step 3: Verify manually**
 
 There is no component-rendering test harness in `apps/web` today (only pure-logic `vitest` tests under `apps/web/test/` — confirm this is still true by checking `apps/web/package.json`'s devDependencies for `@testing-library/*` before assuming otherwise). Verify instead by running the dev server and curling the root route directly — this needs no browser, just HTTP:
 
@@ -582,7 +582,7 @@ Expected: prints the matched string (confirms the landing page rendered for a si
 
 Then run the full workspace test suite to confirm the signed-in paths (which this task didn't touch) still pass: `pnpm -r test`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/components/landing-page.tsx apps/web/src/app/page.tsx
