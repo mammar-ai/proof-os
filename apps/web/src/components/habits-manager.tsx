@@ -27,7 +27,7 @@ export function HabitsManager({ initial }: { initial: HabitRecord[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="glass flex gap-2 rounded-2xl p-3">
+      <div id="add" className="glass flex gap-2 rounded-2xl p-3">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}

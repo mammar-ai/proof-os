@@ -60,20 +60,22 @@ export function ChecklistsManager({ initial, templates, hasProviderConfig }: Che
 
   return (
     <div className="flex flex-col gap-6">
-      {hasProviderConfig ? (
-        <ChecklistDraftForm
-          onSaved={(name) =>
-            setChecklists((prev) => [...prev, { id: crypto.randomUUID(), name, is_archived: false }])
-          }
-        />
-      ) : (
-        <div className="glass flex items-center justify-between rounded-2xl px-4 py-3 text-xs text-ink-muted">
-          <span>Runs on your own key.</span>
-          <Link href="/settings" className="underline">
-            Connect your AI
-          </Link>
-        </div>
-      )}
+      <div id="draft">
+        {hasProviderConfig ? (
+          <ChecklistDraftForm
+            onSaved={(name) =>
+              setChecklists((prev) => [...prev, { id: crypto.randomUUID(), name, is_archived: false }])
+            }
+          />
+        ) : (
+          <div className="glass flex items-center justify-between rounded-2xl px-4 py-3 text-xs text-ink-muted">
+            <span>Runs on your own key.</span>
+            <Link href="/settings" className="underline">
+              Connect your AI
+            </Link>
+          </div>
+        )}
+      </div>
 
       <div>
         <div className="mb-2 text-sm text-ink-muted">Start from a template</div>
@@ -131,8 +133,12 @@ export function ChecklistsManager({ initial, templates, hasProviderConfig }: Che
         ))}
         {checklists.length === 0 && (
           <GhostState
-            copy="Describe a failure in one sentence. Get a checklist."
-            ctaLabel="Draft from a confession"
+            copy={
+              hasProviderConfig
+                ? "Describe a failure in one sentence. Get a checklist."
+                : "Connect your AI to draft a checklist from a mistake — or build one manually below."
+            }
+            ctaLabel={hasProviderConfig ? "Draft from a confession" : "Connect your AI"}
             ctaHref="#draft"
           >
             <div className="glass flex flex-col gap-1 rounded-2xl px-4 py-3 text-left text-xs text-ink">
