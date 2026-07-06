@@ -208,7 +208,7 @@ export class ReceiptsService {
     // instance that the array form errors and is silently swallowed here
     // (leaving `alreadyFiredFor` always returning false), while this string
     // form works.
-    const { data } = await this.supabase.client
+    const { data, error } = await this.supabase.client
       .from('receipts')
       .select('id')
       .eq('user_id', userId)
@@ -216,6 +216,7 @@ export class ReceiptsService {
       .eq('source_id', sourceId)
       .contains('evidence_refs', JSON.stringify([evidenceRef]))
       .limit(1);
+    if (error) throw new Error(`alreadyFiredFor query failed: ${error.message}`);
     return (data?.length ?? 0) > 0;
   }
 

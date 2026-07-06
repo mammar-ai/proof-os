@@ -247,4 +247,45 @@ describe('Receipts (e2e, live local Supabase)', () => {
     const { data: updated } = await admin.from('receipts').select('acknowledged_at').eq('id', receipt!.id).single();
     expect(updated!.acknowledged_at).toBeTruthy();
   });
+
+  it('fires a personal-record receipt when a habit sets a genuine new best streak', async () => {
+    const { userId, accessToken } = await createSignedInUser(admin, `receipt-f-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+
+    const { data: habit } = await admin
+      .from('habits')
+      .insert({ user_id: userId, name: 'Morning pages' })
+      .select('id')
+      .single();
+
+    // First run: a 10-day streak, then a 25-day gap, then today's run reaching
+    // 12 consecutive days -- a genuine new best (beats the prior best of 10).
+    // Total history spans well over 30 days, satisfying the min-history gate.
+    for (let i = 0; i < 10; i++) {
+      await admin.from('habit_logs').insert({
+        habit_id: habit!.id,
+        user_id: userId,
+        log_date: daysAgo(45 - i),
+        completed: true,
+      });
+    }
+    for (let i = 0; i < 12; i++) {
+      await admin.from('habit_logs').insert({
+        habit_id: habit!.id,
+        user_id: userId,
+        log_date: daysAgo(11 - i),
+        completed: true,
+      });
+    }
+
+    const res = await request(app.getHttpServer())
+      .get('/receipts/evaluate')
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].kind).toBe('personal_record');
+    expect(res.body[0].evidenceRefs).toHaveLength(1);
+    expect(res.body[0].evidenceRefs[0].type).toBe('habit_log');
+  });
 });
