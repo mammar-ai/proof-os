@@ -76,3 +76,27 @@ body {
 .glow-teal {
   box-shadow: 0 0 0 1px rgba(22, 224, 180, 0.4), 0 8px 30px -6px rgba(22, 224, 180, 0.45);
 }
+
+.ghost-watermark {
+  position: relative;
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ghost-watermark::after {
+  content: "EXAMPLE";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-18deg);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--ink-muted);
+  opacity: 0.5;
+}
