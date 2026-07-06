@@ -1,0 +1,82 @@
+# Deploying Proof OS
+
+This is a from-scratch guide — it assumes none of the following exist yet:
+a GitHub remote for this repo, a hosted Supabase project, a Render account,
+or a Vercel account. Every step below requires one of your own accounts;
+none of this can be done from a terminal on your behalf.
+
+## 1. Push this repo to GitHub
+
+Both Render and Vercel deploy cleanly from a connected Git repo (auto-deploy
+on every push to `main`). Create an empty GitHub repo, then:
+
+```bash
+git remote add origin <your-repo-url>
+git push -u origin main
+```
+
+## 2. Provision a hosted Supabase project
+
+1. Create a new project at supabase.com (free tier is enough to start).
+2. Apply the schema: `psql "<hosted-connection-string>" -f proof-os-schema.sql`
+   (the connection string is under Project Settings → Database; use the
+   "connection pooling" string if the direct one is refused by your network).
+3. Under Project Settings → API, note down:
+   - **Project URL** → this is `SUPABASE_URL` (apps/api) / `NEXT_PUBLIC_SUPABASE_URL` (apps/web)
+   - **anon public key** → `SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - **service_role key** → `SUPABASE_SERVICE_ROLE_KEY` (apps/api only — never expose this to apps/web)
+4. Under Project Settings → API → JWT Settings, note the **JWT Secret** →
+   `SUPABASE_JWT_SECRET` (apps/api).
+5. **Redirect URLs (do not skip this — this exact class of bug has broken
+   magic-link once already, locally):** under Authentication → URL
+   Configuration, set:
+   - **Site URL** to your deployed Vercel URL (e.g. `https://proof-os.vercel.app`)
+   - **Redirect URLs** to include `https://proof-os.vercel.app/auth/callback`
+     (add your final custom domain too, if you set one up later — every
+     domain that can complete a login needs its own entry here, this
+     dashboard setting is the hosted-project equivalent of local
+     `supabase/config.toml`'s `additional_redirect_urls`, and is not
+     controlled by that file at all once you're off localhost).
+
+## 3. Deploy apps/api to Render
+
+1. In the Render dashboard: New → Blueprint, connect the GitHub repo pushed
+   in step 1. Render reads `render.yaml` from the repo root automatically.
+2. When prompted for the env vars marked `sync: false` in `render.yaml`,
+   fill in the 5 Supabase values from step 2, plus:
+   - `WEB_ORIGIN` — your Vercel URL from step 2 (e.g. `https://proof-os.vercel.app`,
+     no trailing slash). This is what apps/api's CORS config (`configure-app.ts`)
+     allows.
+3. Deploy. Confirm `https://<your-service>.onrender.com/health` returns
+   `{"status":"ok"}` once the build finishes.
+4. Free tier note: the service spins down after ~15 minutes of no traffic;
+   the first request after that has a ~30-60s cold-start delay while it
+   spins back up. This is a known, accepted tradeoff of the free tier, not
+   a bug.
+
+## 4. Deploy apps/web to Vercel
+
+1. In the Vercel dashboard: New Project, import the same GitHub repo.
+   Vercel reads the root `vercel.json` automatically — leave the dashboard's
+   "Root Directory" setting at its default (repo root); do **not** override
+   it to `apps/web`, since `vercel.json`'s own `buildCommand`/`outputDirectory`
+   already handle the nested layout.
+2. Set env vars (Project Settings → Environment Variables):
+   - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` — same
+     values as apps/api's `SUPABASE_URL`/`SUPABASE_ANON_KEY` from step 2.
+   - `API_URL` — the Render URL from step 3 (e.g. `https://proof-os-api.onrender.com`,
+     no trailing slash). This is server-only (never `NEXT_PUBLIC_`-prefixed)
+     because every existing caller (`apps/web/src/lib/ring.ts` and the
+     `"use server"` files under `apps/web/src/lib/actions/`) only ever calls
+     it from server-side code, never the browser.
+3. Deploy. Visit the assigned `*.vercel.app` URL signed out — you should see
+   the new landing page (Task 5 of this plan), not an immediate redirect.
+
+## 5. Post-deploy smoke test
+
+- Sign in via the deployed login page with a real email; confirm the magic
+  link arrives and completing it lands you on `/onboarding` (fresh account)
+  or `/` (existing account).
+- If the callback silently fails or bounces to the wrong place, the first
+  thing to check is step 2.5 (redirect URLs) — this is the single most
+  likely misconfiguration, and the one that has bitten this project before.

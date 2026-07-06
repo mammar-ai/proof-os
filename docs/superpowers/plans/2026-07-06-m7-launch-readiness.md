@@ -279,11 +279,11 @@ git commit -m "chore(web): add Vercel deployment config for the pnpm monorepo la
 
 **Context:** Everything built so far (M0–M6) has only ever run against a local Supabase instance. Production needs a real hosted Supabase project, which requires the user's own Supabase account — not something achievable from this terminal. This task documents the exact steps rather than performing them. It also documents the redirect-URL configuration for the *hosted* project's Auth settings — this is the same class of bug (a missing redirect URL silently breaking the magic-link callback) already hit once locally (see CLAUDE.md's bug list); `supabase/config.toml`'s `additional_redirect_urls` is not touched by this task because that file only governs `supabase start` locally and has zero effect on a hosted project's settings.
 
-- [ ] **Step 1: Confirm the authoritative env var lists one more time**
+- [x] **Step 1: Confirm the authoritative env var lists one more time**
 
 Run: `grep -o '^[A-Z_]*=' apps/api/.env` and `grep -o '^[A-Z_]*=' apps/web/.env.local` (or open both files directly) to get the exact current var names before writing the doc — don't rely on memory of what they were when this plan was written, in case they've drifted.
 
-- [ ] **Step 2: Write `docs/deployment.md`**
+- [x] **Step 2: Write `docs/deployment.md`**
 
 Create `docs/deployment.md`:
 
@@ -372,11 +372,11 @@ git push -u origin main
   likely misconfiguration, and the one that has bitten this project before.
 ```
 
-- [ ] **Step 3: Add this doc to the Document Map**
+- [x] **Step 3: Add this doc to the Document Map**
 
 This is folded into Task 9 (final docs update) rather than done twice — Task 9 adds the row to both `CLAUDE.md` and `AGENTS.md`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/deployment.md
