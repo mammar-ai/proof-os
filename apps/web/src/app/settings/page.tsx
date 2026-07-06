@@ -7,6 +7,7 @@ import { AiProviderSettings } from "@/components/ai-provider-settings";
 import { getProviderConfig } from "@/lib/actions/ai-provider";
 import { UnlocksSettings } from "@/components/unlocks-settings";
 import { getUnlockedEverything } from "@/lib/actions/unlocks";
+import { AccountDataSettings } from "@/components/account-data-settings";
 
 export default async function SettingsPage() {
   const supabase = await createClient();
@@ -30,6 +31,7 @@ export default async function SettingsPage() {
       <SettingsForm initial={settings} />
       <AiProviderSettings initial={providerConfig} />
       <UnlocksSettings initiallyUnlocked={unlockedEverything} />
+      <AccountDataSettings />
       <Link href="/settings/constitution" className="text-sm text-ink-muted underline">
         The Integrity Constitution
       </Link>

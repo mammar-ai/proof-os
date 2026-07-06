@@ -21,6 +21,8 @@ import { DispatcherService } from './modules/notifications/dispatcher.service';
 import { NotificationsService } from './modules/notifications/notifications.service';
 import { NotificationsController } from './modules/notifications/notifications.controller';
 import { NOTIFICATION_SENDER, ConsoleNotificationSender } from './modules/notifications/notification-sender';
+import { AccountController } from './modules/account/account.controller';
+import { AccountService } from './modules/account/account.service';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), ScheduleModule.forRoot()],
@@ -34,6 +36,7 @@ import { NOTIFICATION_SENDER, ConsoleNotificationSender } from './modules/notifi
     ChecklistDraftController,
     ReceiptsController,
     NotificationsController,
+    AccountController,
   ],
   providers: [
     AppService,
@@ -47,6 +50,7 @@ import { NOTIFICATION_SENDER, ConsoleNotificationSender } from './modules/notifi
     DispatcherService,
     NotificationsService,
     { provide: NOTIFICATION_SENDER, useClass: ConsoleNotificationSender },
+    AccountService,
   ],
 })
 export class AppModule {}

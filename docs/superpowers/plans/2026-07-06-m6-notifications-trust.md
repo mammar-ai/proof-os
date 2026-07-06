@@ -1357,7 +1357,7 @@ git commit -m "feat(web): add per-trigger notification mute toggles and a perman
 
 **Context:** Every FK in `proof-os-schema.sql` cascades from `users`/`auth.users` (confirmed by grepping every `ON DELETE` clause in the schema — all `CASCADE` except two `SET NULL` on `ai_session_id` references, which are correct as-is: an AI session being nulled out on an unrelated decision/checklist row is fine, it doesn't orphan user data). Full account deletion is therefore just `supabase.auth.admin.deleteUser(userId)` — already the exact pattern every e2e test's own `afterAll` cleanup uses. This task exposes that safely (service-role only, behind the authenticated user's own JWT, deleting only their own account) plus JSON export and single-entry delete.
 
-- [ ] **Step 1: Write the export/delete service**
+- [x] **Step 1: Write the export/delete service**
 
 Create `apps/api/src/modules/account/account.service.ts`:
 
@@ -1425,7 +1425,7 @@ export class AccountService {
 }
 ```
 
-- [ ] **Step 2: Write the controller**
+- [x] **Step 2: Write the controller**
 
 Create `apps/api/src/modules/account/account.controller.ts`:
 
@@ -1458,11 +1458,11 @@ export class AccountController {
 }
 ```
 
-- [ ] **Step 3: Wire into `app.module.ts`**
+- [x] **Step 3: Wire into `app.module.ts`**
 
 Modify `apps/api/src/app.module.ts` — add `AccountController` to `controllers` and `AccountService` to `providers`, matching the existing import/registration pattern for other modules.
 
-- [ ] **Step 4: Write live e2e tests**
+- [x] **Step 4: Write live e2e tests**
 
 Create `apps/api/test/account.e2e-spec.ts`:
 
@@ -1595,12 +1595,12 @@ describe('Account export/delete (e2e, live local Supabase)', () => {
 });
 ```
 
-- [ ] **Step 5: Run it to verify it passes**
+- [x] **Step 5: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- account.e2e-spec`
 Expected: PASS (3/3).
 
-- [ ] **Step 6: Add the web-side actions and settings UI**
+- [x] **Step 6: Add the web-side actions and settings UI**
 
 Create `apps/web/src/lib/actions/account.ts`:
 
@@ -1708,16 +1708,16 @@ export function AccountDataSettings() {
 }
 ```
 
-- [ ] **Step 7: Wire it into the Settings page**
+- [x] **Step 7: Wire it into the Settings page**
 
 Modify `apps/web/src/app/settings/page.tsx` — import and render `<AccountDataSettings />` (read the file first to place it consistently with the existing layout).
 
-- [ ] **Step 8: Run the full apps/web suite and build**
+- [x] **Step 8: Run the full apps/web suite and build**
 
 Run: `pnpm --filter @proof-os/web test && pnpm --filter @proof-os/web build`
 Expected: both clean.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add apps/api/src/modules/account apps/api/src/app.module.ts apps/api/test/account.e2e-spec.ts apps/web/src/lib/actions/account.ts apps/web/src/components/account-data-settings.tsx apps/web/src/app/settings/page.tsx
