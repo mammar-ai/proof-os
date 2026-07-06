@@ -59,19 +59,19 @@ supabase/migrations/0002_handle_new_user.sql # auth.users trigger -> public.user
 - Create: `apps/web/.env.local`, `apps/api/.env` (both gitignored, never committed)
 - Modify: `apps/web/package.json`, `apps/api/package.json`
 
-- [ ] **Step 1: Get local Supabase credentials**
+- [x] **Step 1: Get local Supabase credentials**
 
 Run: `supabase status -o json`
 Expected: JSON containing `API_URL` (`http://127.0.0.1:54331`), `ANON_KEY`, `SERVICE_ROLE_KEY`, `JWT_SECRET`. Copy these four values — you'll paste them into the two `.env` files below.
 
-- [ ] **Step 2: Create `apps/web/.env.local`**
+- [x] **Step 2: Create `apps/web/.env.local`**
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54331
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY from step 1>
 ```
 
-- [ ] **Step 3: Create `apps/api/.env`**
+- [x] **Step 3: Create `apps/api/.env`**
 
 ```dotenv
 SUPABASE_URL=http://127.0.0.1:54331
@@ -80,26 +80,26 @@ SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY from step 1>
 SUPABASE_JWT_SECRET=<JWT_SECRET from step 1>
 ```
 
-- [ ] **Step 4: Install web dependencies**
+- [x] **Step 4: Install web dependencies**
 
 ```bash
 pnpm --filter @proof-os/web add @supabase/ssr @supabase/supabase-js
 pnpm --filter @proof-os/web add -D vitest
 ```
 
-- [ ] **Step 5: Install api dependencies**
+- [x] **Step 5: Install api dependencies**
 
 ```bash
 pnpm --filter @proof-os/api add @supabase/supabase-js jsonwebtoken @nestjs/config
 pnpm --filter @proof-os/api add -D @types/jsonwebtoken
 ```
 
-- [ ] **Step 6: Verify install**
+- [x] **Step 6: Verify install**
 
 Run: `pnpm install`
 Expected: completes with no errors.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/package.json apps/api/package.json pnpm-lock.yaml
@@ -116,7 +116,7 @@ git commit -m "chore(m1): add Supabase auth + testing dependencies"
 - Create: `supabase/migrations/0002_handle_new_user.sql`
 - Modify: `proof-os-schema.sql` (append the same trigger, so the canonical file stays the full picture)
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 `supabase/migrations/0002_handle_new_user.sql`:
 
@@ -156,12 +156,12 @@ CREATE TRIGGER on_auth_user_created
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 ```
 
-- [ ] **Step 2: Apply it**
+- [x] **Step 2: Apply it**
 
 Run: `supabase db reset`
 Expected: `Applying migration 0001_init.sql... Applying migration 0002_handle_new_user.sql...` with no errors.
 
-- [ ] **Step 3: Verify the trigger fires**
+- [x] **Step 3: Verify the trigger fires**
 
 Run:
 ```bash
@@ -174,11 +174,11 @@ docker exec supabase_db_proof-os psql -U postgres -c "
 ```
 Expected: the second query returns `count = 1`.
 
-- [ ] **Step 4: Append the same block to the canonical schema file**
+- [x] **Step 4: Append the same block to the canonical schema file**
 
 Add the identical `CREATE OR REPLACE FUNCTION public.handle_new_user()` and `CREATE TRIGGER on_auth_user_created` block to `proof-os-schema.sql`, placed directly after the `users` table definition (so the canonical file matches what migrations actually apply — this is the rule stated in `CLAUDE.md`: "Migrations copy from this").
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0002_handle_new_user.sql proof-os-schema.sql
@@ -194,7 +194,7 @@ git commit -m "feat(db): auto-create users + user_settings rows on signup"
 - Create: `apps/web/src/lib/supabase/server.ts`
 - Create: `apps/web/src/middleware.ts`
 
-- [ ] **Step 1: Browser client**
+- [x] **Step 1: Browser client**
 
 `apps/web/src/lib/supabase/client.ts`:
 
@@ -209,7 +209,7 @@ export function createClient() {
 }
 ```
 
-- [ ] **Step 2: Server client**
+- [x] **Step 2: Server client**
 
 `apps/web/src/lib/supabase/server.ts`:
 
@@ -245,7 +245,7 @@ export async function createClient() {
 }
 ```
 
-- [ ] **Step 3: Middleware (session refresh + route protection)**
+- [x] **Step 3: Middleware (session refresh + route protection)**
 
 `apps/web/src/middleware.ts`:
 
@@ -293,12 +293,12 @@ export const config = {
 };
 ```
 
-- [ ] **Step 4: Verify it builds**
+- [x] **Step 4: Verify it builds**
 
 Run: `pnpm --filter @proof-os/web build`
 Expected: builds clean (these files aren't exercised by any page yet, but must type-check).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/lib/supabase apps/web/src/middleware.ts
@@ -313,7 +313,7 @@ git commit -m "feat(web): Supabase client helpers and session middleware"
 - Create: `apps/web/src/app/login/page.tsx`
 - Create: `apps/web/src/app/auth/callback/route.ts`
 
-- [ ] **Step 1: Login page**
+- [x] **Step 1: Login page**
 
 `apps/web/src/app/login/page.tsx`:
 
@@ -371,7 +371,7 @@ export default function LoginPage() {
 }
 ```
 
-- [ ] **Step 2: Callback route handler**
+- [x] **Step 2: Callback route handler**
 
 `apps/web/src/app/auth/callback/route.ts`:
 
@@ -396,12 +396,12 @@ export async function GET(request: Request) {
 }
 ```
 
-- [ ] **Step 3: Verify it builds**
+- [x] **Step 3: Verify it builds**
 
 Run: `pnpm --filter @proof-os/web build`
 Expected: builds clean; `/login` and `/auth/callback` appear in the route list.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/app/login apps/web/src/app/auth
@@ -418,7 +418,7 @@ git commit -m "feat(web): magic-link login page and callback route"
 - Test: `apps/web/test/settings-validation.test.ts`
 - Modify: `apps/web/package.json` (add `"test": "vitest run"`)
 
-- [ ] **Step 1: Vitest config**
+- [x] **Step 1: Vitest config**
 
 `apps/web/vitest.config.ts`:
 
@@ -433,7 +433,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 2: Add the test script**
+- [x] **Step 2: Add the test script**
 
 In `apps/web/package.json`, add to `"scripts"`:
 
@@ -441,7 +441,7 @@ In `apps/web/package.json`, add to `"scripts"`:
 "test": "vitest run"
 ```
 
-- [ ] **Step 3: Write the failing test**
+- [x] **Step 3: Write the failing test**
 
 `apps/web/test/settings-validation.test.ts`:
 
@@ -483,12 +483,12 @@ describe("validateRestDays", () => {
 });
 ```
 
-- [ ] **Step 4: Run test to verify it fails**
+- [x] **Step 4: Run test to verify it fails**
 
 Run: `pnpm --filter @proof-os/web test`
 Expected: FAIL — `../src/lib/settings-validation` not found.
 
-- [ ] **Step 5: Implement**
+- [x] **Step 5: Implement**
 
 `apps/web/src/lib/settings-validation.ts`:
 
@@ -513,12 +513,12 @@ export function validateRestDays(days: number[]): ValidationResult {
 }
 ```
 
-- [ ] **Step 6: Run test to verify it passes**
+- [x] **Step 6: Run test to verify it passes**
 
 Run: `pnpm --filter @proof-os/web test`
 Expected: PASS, 4 tests.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/vitest.config.ts apps/web/package.json apps/web/src/lib/settings-validation.ts apps/web/test/settings-validation.test.ts
@@ -535,7 +535,7 @@ git commit -m "test(web): add Vitest runner + rest-days validation (TDD)"
 - Create: `apps/web/src/components/settings-form.tsx`
 - Create: `apps/web/src/components/sync-timezone.tsx`
 
-- [ ] **Step 1: Server actions**
+- [x] **Step 1: Server actions**
 
 `apps/web/src/lib/actions/settings.ts`:
 
@@ -596,7 +596,7 @@ export async function updateTimezone(timezone: string): Promise<void> {
 }
 ```
 
-- [ ] **Step 2: Settings page (server component)**
+- [x] **Step 2: Settings page (server component)**
 
 `apps/web/src/app/settings/page.tsx`:
 
@@ -629,7 +629,7 @@ export default async function SettingsPage() {
 }
 ```
 
-- [ ] **Step 3: Settings form (client component)**
+- [x] **Step 3: Settings form (client component)**
 
 `apps/web/src/components/settings-form.tsx`:
 
@@ -731,7 +731,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
 }
 ```
 
-- [ ] **Step 4: Timezone sync (client component)**
+- [x] **Step 4: Timezone sync (client component)**
 
 `apps/web/src/components/sync-timezone.tsx`:
 
@@ -751,12 +751,12 @@ export function SyncTimezone() {
 }
 ```
 
-- [ ] **Step 5: Verify it builds**
+- [x] **Step 5: Verify it builds**
 
 Run: `pnpm --filter @proof-os/web build`
 Expected: builds clean; `/settings` appears in the route list.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/lib/actions apps/web/src/app/settings apps/web/src/components/settings-form.tsx apps/web/src/components/sync-timezone.tsx
@@ -775,7 +775,7 @@ git commit -m "feat(web): settings page with Operating Schedule + timezone sync"
 - Create: `apps/api/src/modules/users/users.controller.ts`
 - Test: `apps/api/test/users.e2e-spec.ts`
 
-- [ ] **Step 1: Write the failing guard test**
+- [x] **Step 1: Write the failing guard test**
 
 `apps/api/src/modules/auth/supabase-auth.guard.spec.ts`:
 
@@ -830,12 +830,12 @@ describe('SupabaseAuthGuard', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm --filter @proof-os/api test -- supabase-auth.guard`
 Expected: FAIL — `./supabase-auth.guard` not found.
 
-- [ ] **Step 3: Implement the guard**
+- [x] **Step 3: Implement the guard**
 
 `apps/api/src/modules/auth/supabase-auth.guard.ts`:
 
@@ -886,12 +886,12 @@ export class SupabaseAuthGuard implements CanActivate {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pnpm --filter @proof-os/api test -- supabase-auth.guard`
 Expected: PASS, 3 tests.
 
-- [ ] **Step 5: `CurrentUser` decorator**
+- [x] **Step 5: `CurrentUser` decorator**
 
 `apps/api/src/modules/auth/current-user.decorator.ts`:
 
@@ -907,7 +907,7 @@ export const CurrentUser = createParamDecorator(
 );
 ```
 
-- [ ] **Step 6: `/users/me` controller**
+- [x] **Step 6: `/users/me` controller**
 
 `apps/api/src/modules/users/users.controller.ts`:
 
@@ -927,7 +927,7 @@ export class UsersController {
 }
 ```
 
-- [ ] **Step 7: Wire `ConfigModule` and the new controller into `AppModule`**
+- [x] **Step 7: Wire `ConfigModule` and the new controller into `AppModule`**
 
 `apps/api/src/app.module.ts`:
 
@@ -947,7 +947,7 @@ import { UsersController } from './modules/users/users.controller';
 export class AppModule {}
 ```
 
-- [ ] **Step 8: Write the e2e test proving it end-to-end**
+- [x] **Step 8: Write the e2e test proving it end-to-end**
 
 `apps/api/test/users.e2e-spec.ts`:
 
@@ -993,12 +993,12 @@ describe('UsersController (e2e)', () => {
 });
 ```
 
-- [ ] **Step 9: Run all api tests**
+- [x] **Step 9: Run all api tests**
 
 Run: `pnpm --filter @proof-os/api test && pnpm --filter @proof-os/api test:e2e`
 Expected: unit tests PASS (health + app + guard, 6 total); e2e PASS (3 total: original app e2e + 2 users e2e).
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add apps/api/src/app.module.ts apps/api/src/modules/auth apps/api/src/modules/users apps/api/test/users.e2e-spec.ts
@@ -1033,7 +1033,7 @@ Apply with `supabase stop && supabase start` (a config-only change; no new migra
 - Modify: `apps/web/vitest.config.ts` (load `.env.local` — Vitest doesn't do this automatically the way Next.js does)
 - Test: `apps/web/test/integration/magic-link.test.ts`
 
-- [ ] **Step 0: Fix the redirect allowlist and restart Supabase**
+- [x] **Step 0: Fix the redirect allowlist and restart Supabase**
 
 Apply the `additional_redirect_urls` change above, then:
 
@@ -1042,11 +1042,11 @@ supabase stop
 supabase start
 ```
 
-- [ ] **Step 1: Get the Mailpit URL**
+- [x] **Step 1: Get the Mailpit URL**
 
 From `supabase status -o json`, note `MAILPIT_URL` (`http://127.0.0.1:54334`).
 
-- [ ] **Step 1b: Make Vitest load `.env.local`**
+- [x] **Step 1b: Make Vitest load `.env.local`**
 
 `pnpm --filter @proof-os/web add -D dotenv`, then in `apps/web/vitest.config.ts`:
 
@@ -1067,7 +1067,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 2: Write the test**
+- [x] **Step 2: Write the test**
 
 `apps/web/test/integration/magic-link.test.ts`:
 
@@ -1146,12 +1146,12 @@ describe("magic-link auth round trip (real local Supabase)", () => {
 });
 ```
 
-- [ ] **Step 3: Run it**
+- [x] **Step 3: Run it**
 
 Run: `pnpm --filter @proof-os/web test -- magic-link`
 Expected: PASS (1 test). If it fails with "No email arrived," confirm `supabase status` shows the stack running and `MAILPIT_URL` matches.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add supabase/config.toml apps/web/vitest.config.ts apps/web/package.json apps/web/test/integration/magic-link.test.ts
@@ -1172,7 +1172,7 @@ Covers the 4 RLS shapes in `proof-os-schema.sql` (file header, convention 2) wit
 - Modify: `apps/api/test/jest-e2e.json` (add `"setupFiles": ["dotenv/config"]` — this test doesn't boot the Nest app, so `@nestjs/config`'s dotenv loading never triggers, and `SUPABASE_SERVICE_ROLE_KEY` would read as undefined)
 - Test: `apps/api/test/rls/rls.e2e-spec.ts`
 
-- [ ] **Step 0: Fix the grants**
+- [x] **Step 0: Fix the grants**
 
 `supabase/migrations/0003_grant_data_api_privileges.sql`:
 
@@ -1217,7 +1217,7 @@ TO authenticated;
 
 Apply with `supabase db reset`, then add `"setupFiles": ["dotenv/config"]` to `apps/api/test/jest-e2e.json` (install `dotenv` as a devDependency of `apps/api` first: `pnpm --filter @proof-os/api add -D dotenv`).
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 `apps/api/test/rls/rls.e2e-spec.ts`:
 
@@ -1348,12 +1348,12 @@ describe('RLS proof (e2e, live local Supabase)', () => {
 });
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `pnpm --filter @proof-os/api test:e2e -- rls`
 Expected: PASS, 4 tests. If `createUser` fails, confirm `SUPABASE_SERVICE_ROLE_KEY` in `apps/api/.env` is correct.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/api/test/rls
@@ -1364,7 +1364,7 @@ git commit -m "test(api): RLS proof tests across all 4 policy shapes in the sche
 
 ### Task 10: Manual end-to-end check + plan wrap-up
 
-- [ ] **Step 1: Run every automated check once, in order**
+- [x] **Step 1: Run every automated check once, in order**
 
 ```bash
 pnpm --filter @proof-os/shared test
@@ -1376,7 +1376,7 @@ pnpm -r build
 
 Expected: everything green.
 
-- [ ] **Step 2: Drive the real running app over HTTP, then do the one thing that genuinely needs a browser**
+- [x] **Step 2: Drive the real running app over HTTP, then do the one thing that genuinely needs a browser**
 
 No browser tool is available in this environment (confirmed again this milestone). What was verified by scripting against the real running app (`pnpm --filter @proof-os/web dev` on port 3000 — must be 3000 or a port added to `additional_redirect_urls`, see Task 8's Step 0 fix):
 
@@ -1387,11 +1387,11 @@ No browser tool is available in this environment (confirmed again this milestone
 
 **Do this by hand once, in a real browser, before considering M1 done:** open `http://localhost:3000/login`, submit your own email, open Mailpit at `http://127.0.0.1:54334`, click the link in the received email, confirm you land on `/settings` signed in, toggle a rest day, save, refresh the page, confirm it persisted.
 
-- [ ] **Step 3: Update the master plan tracker**
+- [x] **Step 3: Update the master plan tracker**
 
 In `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, check off the M1 tracker line and both M1 brief steps ("author the detailed plan" and "execute it"), and update `CLAUDE.md`'s Current Status section to describe M1 as complete.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-07-05-proof-os-mlp.md CLAUDE.md
