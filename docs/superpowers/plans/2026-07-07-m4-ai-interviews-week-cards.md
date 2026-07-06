@@ -82,7 +82,7 @@
 
 **Context:** Read `apps/api/src/modules/ai/checklist-draft.service.ts` in full first — this reuses its exact adapter-instantiation and `ai_provider_configs` lookup pattern, and its `extractWithOneRepair`-style one-repair-reprompt convention. Read `apps/api/src/modules/ai/adapters/llm-adapter.interface.ts` for the exact `LlmMessage`/`ConverseChunk` shapes.
 
-- [ ] **Step 1: Write the service**
+- [x] **Step 1: Write the service**
 
 Create `apps/api/src/modules/ai/conversation.service.ts`:
 
@@ -272,12 +272,12 @@ export class ConversationService {
 
 Note: unlike `checklist-draft.service.ts`, zod validation of the extracted draft happens in each CALLING service (`weekly-review.service.ts`, `decision-capture-interview.service.ts`), not here — this service is schema-agnostic on purpose, since it's shared by two different extraction shapes.
 
-- [ ] **Step 2: Run the build to confirm it compiles**
+- [x] **Step 2: Run the build to confirm it compiles**
 
 Run: `cd apps/api && corepack pnpm build`
 Expected: clean (no callers exist yet, so no runtime test here — this is pure plumbing exercised by Tasks 3 and 5).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/api/src/modules/ai/conversation.service.ts
