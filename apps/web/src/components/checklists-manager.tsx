@@ -9,13 +9,15 @@ import {
   type ChecklistTemplateRecord,
   type ChecklistType,
 } from "@/lib/actions/checklists";
+import { ChecklistDraftForm } from "@/components/checklist-draft-form";
 
 interface ChecklistsManagerProps {
   initial: ChecklistRecord[];
   templates: ChecklistTemplateRecord[];
+  hasProviderConfig: boolean;
 }
 
-export function ChecklistsManager({ initial, templates }: ChecklistsManagerProps) {
+export function ChecklistsManager({ initial, templates, hasProviderConfig }: ChecklistsManagerProps) {
   const [checklists, setChecklists] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [customName, setCustomName] = useState("");
@@ -56,6 +58,18 @@ export function ChecklistsManager({ initial, templates }: ChecklistsManagerProps
 
   return (
     <div className="flex flex-col gap-6">
+      {hasProviderConfig ? (
+        <ChecklistDraftForm
+          onSaved={(name) =>
+            setChecklists((prev) => [...prev, { id: crypto.randomUUID(), name, is_archived: false }])
+          }
+        />
+      ) : (
+        <div className="glass rounded-2xl px-4 py-3 text-xs text-ink-muted">
+          Connect an AI provider in Settings to draft checklists from a description.
+        </div>
+      )}
+
       <div>
         <div className="mb-2 text-sm text-ink-muted">Start from a template</div>
         <div className="flex flex-col gap-2">
