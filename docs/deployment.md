@@ -44,9 +44,11 @@ git push -u origin main
    in step 1. Render reads `render.yaml` from the repo root automatically.
 2. When prompted for the env vars marked `sync: false` in `render.yaml`,
    fill in the 4 Supabase values from step 2, plus:
-   - `WEB_ORIGIN` — your Vercel URL from step 2 (e.g. `https://proof-os.vercel.app`,
-     no trailing slash). This is what apps/api's CORS config (`configure-app.ts`)
-     allows.
+   - `WEB_ORIGIN` — leave this blank/unset for now (or use a placeholder
+     like `http://localhost:3000`). You don't have a Vercel URL yet —
+     you'll come back and set this after step 4 deploys apps/web and you
+     know its real URL (see the new step added at the end of step 4 below).
+     This is what apps/api's CORS config (`configure-app.ts`) allows.
    - `PROVIDER_KEY_ENCRYPTION_KEY` — a 32-byte AES-256-GCM key, base64-encoded
      (generate one with `openssl rand -base64 32`; this encrypts users' BYOK
      provider keys at rest — see `EncryptionService`). Losing/rotating this
@@ -76,6 +78,11 @@ git push -u origin main
      it from server-side code, never the browser.
 3. Deploy. Visit the assigned `*.vercel.app` URL signed out — you should see
    the new landing page (Task 5 of this plan), not an immediate redirect.
+4. Go back to the Render dashboard (Environment tab for the `proof-os-api`
+   service) and set `WEB_ORIGIN` to the real Vercel URL you now have (no
+   trailing slash). Render redeploys automatically on env var changes —
+   confirm the CORS check works by signing in from the deployed frontend
+   afterward.
 
 ## 5. Post-deploy smoke test
 

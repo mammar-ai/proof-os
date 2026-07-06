@@ -64,7 +64,7 @@ Each remaining milestone's detailed plan doesn't exist yet — author it with su
 | `proof-os-experience-design.md` | UX bible: brand tokens (see amendment for the actual visual system), the 3 numbers, the 5 moments (screen-level), Integrity Constitution, notification rules, copy tone. |
 | `proof-os-ai-architecture.md` | BYOK multi-provider AI: key security, adapter layer, two-pass flows, extraction schemas, degradation matrix. Partially implemented (M4 — see Progress notes for exactly what). |
 | `proof-os-schema.sql` | Canonical Postgres/Supabase schema (RLS, grants, triggers, seeds). Migrations copy from this — keep both in sync. |
-| `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` | The implementation plan: M0-M3 fully detailed and complete, M4 and M5 detailed and partially executed (by design), M6 brief. **Progress tracker and completion notes live here.** |
+| `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` | The implementation plan: M0-M3 fully detailed and complete, M4 and M5 detailed and partially executed (by design), M6 brief, M7 fully executed. **Progress tracker and completion notes live here.** |
 | `docs/superpowers/plans/2026-07-05-m1-auth-accounts.md` | M1's detailed plan, fully executed — read its inline bug-fix notes before touching auth or RLS again. |
 | `docs/superpowers/plans/2026-07-06-m2-evidence-ring.md` | M2's detailed plan, fully executed — read it before touching checklists/habits/metrics or the Ring/streak logic again. |
 | `docs/superpowers/plans/2026-07-06-m3-decisions-rating.md` | M3's detailed plan, fully executed — read it before touching decisions, the Docket, or Judgment Rating again. |
