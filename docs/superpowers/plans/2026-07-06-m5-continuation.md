@@ -1006,7 +1006,7 @@ git commit -m "feat(web): rank checklist templates by the user's Pick Your Proof
 
 **Context:** Read `apps/api/src/modules/ai/checklist-draft.service.ts` in full first. `draft(userId, description)` already has `userId` and its own Supabase client — no API contract change is needed; this just reads `users.archetype` and prepends a short tone instruction to the prompt actually sent to the adapter, while keeping `ai_review_sessions.transcript` as the unmodified raw `description` the user typed (transcript is what the user said; the prompt sent to the model is a separate, internal concern). Unlike Task 3's template ranking, this works for *any* archetype text (predefined card or custom free text) — it's just contextual framing prepended to a free-text prompt, not matched against a fixed set.
 
-- [ ] **Step 1: Write the failing unit test**
+- [x] **Step 1: Write the failing unit test**
 
 Create `apps/api/src/modules/ai/checklist-draft-prompt.spec.ts`:
 
@@ -1032,12 +1032,12 @@ describe('buildDraftPrompt', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd apps/api && pnpm test -- checklist-draft-prompt`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/api/src/modules/ai/checklist-draft-prompt.ts`:
 
@@ -1060,12 +1060,12 @@ export function buildDraftPrompt(description: string, archetype: string | null):
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `cd apps/api && pnpm test -- checklist-draft-prompt`
 Expected: PASS.
 
-- [ ] **Step 5: Wire into `ChecklistDraftService`**
+- [x] **Step 5: Wire into `ChecklistDraftService`**
 
 Modify `apps/api/src/modules/ai/checklist-draft.service.ts` — add the import:
 
@@ -1084,12 +1084,12 @@ In the `draft` method, after the existing `ai_review_sessions` insert (which mus
 
 (This replaces the existing `const outcome = await this.extractWithOneRepair(adapter, description);` line — the session insert directly above it, which uses `transcript: description`, stays exactly as-is.)
 
-- [ ] **Step 6: Run the full apps/api suite**
+- [x] **Step 6: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all green, including the existing live Gemini `checklist-draft.e2e-spec.ts` (that test's user has no archetype set, so `buildDraftPrompt` is a no-op for it — confirming this change doesn't disturb the existing live-verified path).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/modules/ai/checklist-draft-prompt.ts apps/api/src/modules/ai/checklist-draft-prompt.spec.ts apps/api/src/modules/ai/checklist-draft.service.ts

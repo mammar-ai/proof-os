@@ -4,6 +4,7 @@ import { EncryptionService } from './encryption.service';
 import { createAdapter } from './adapters/adapter-factory';
 import { RefusalError, SchemaValidationError } from './adapters/errors';
 import { CHECKLIST_DRAFT_JSON_SCHEMA, ChecklistDraftSchema, type ChecklistDraft } from './checklist-draft-schema';
+import { buildDraftPrompt } from './checklist-draft-prompt';
 
 export type ChecklistDraftOutcome =
   | { ok: true; draft: ChecklistDraft }
@@ -51,7 +52,10 @@ export class ChecklistDraftService {
       .single();
     if (sessionError || !session) throw new NotFoundException('Could not start an AI session');
 
-    const outcome = await this.extractWithOneRepair(adapter, description);
+    const { data: userRow } = await client.from('users').select('archetype').eq('id', userId).maybeSingle();
+    const prompt = buildDraftPrompt(description, userRow?.archetype ?? null);
+
+    const outcome = await this.extractWithOneRepair(adapter, prompt);
 
     await client
       .from('ai_review_sessions')
