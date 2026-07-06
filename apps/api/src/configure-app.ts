@@ -10,6 +10,8 @@ import type { INestApplication } from '@nestjs/common';
 export function configureApp(app: INestApplication): void {
   const webOrigin = process.env.WEB_ORIGIN;
   app.enableCors({
-    origin: webOrigin ? webOrigin.split(',').map((o) => o.trim()) : 'http://localhost:3000',
+    origin: webOrigin
+      ? webOrigin.split(',').map((o) => o.trim()).filter(Boolean)
+      : 'http://localhost:3000',
   });
 }

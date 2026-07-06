@@ -64,7 +64,7 @@
 - Modify: `apps/api/src/main.ts`
 - Test: `apps/api/test/cors.e2e-spec.ts`
 
-- [ ] **Step 1: Write the failing e2e test**
+- [x] **Step 1: Write the failing e2e test**
 
 Create `apps/api/test/cors.e2e-spec.ts`:
 
@@ -112,12 +112,12 @@ describe('CORS (e2e)', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd apps/api && pnpm test:e2e -- cors.e2e-spec`
 Expected: FAIL — `Cannot find module '../src/configure-app'`.
 
-- [ ] **Step 3: Write `configure-app.ts`**
+- [x] **Step 3: Write `configure-app.ts`**
 
 Create `apps/api/src/configure-app.ts`:
 
@@ -139,7 +139,7 @@ export function configureApp(app: INestApplication): void {
 }
 ```
 
-- [ ] **Step 4: Wire it into `main.ts`**
+- [x] **Step 4: Wire it into `main.ts`**
 
 Modify `apps/api/src/main.ts`:
 
@@ -156,17 +156,17 @@ async function bootstrap() {
 bootstrap();
 ```
 
-- [ ] **Step 5: Run the e2e test again to verify it passes**
+- [x] **Step 5: Run the e2e test again to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- cors.e2e-spec`
 Expected: PASS (2 tests).
 
-- [ ] **Step 6: Run the full apps/api suite to confirm nothing else broke**
+- [x] **Step 6: Run the full apps/api suite to confirm nothing else broke**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all existing suites still green.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/configure-app.ts apps/api/src/main.ts apps/api/test/cors.e2e-spec.ts
