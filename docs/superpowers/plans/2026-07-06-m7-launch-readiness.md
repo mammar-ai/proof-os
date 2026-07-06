@@ -827,7 +827,7 @@ git commit -m "fix(web): give the Receipts takeover real dialog semantics via a 
 
 **Context:** Read both files in full first (both are short). The landing page (Task 5) and login page (Task 6) already introduced `whileInView` scroll-reveal and `whileTap` feedback; this task brings the same two mechanisms to two more existing, currently-static surfaces, plus a third new mechanism (stagger-on-mount) on the Today screen's task list — distinct from the single page-load fade `today-view.tsx` already applies to the Ring.
 
-- [ ] **Step 1: Add stagger + tap-feedback to `today-feed.tsx`**
+- [x] **Step 1: Add stagger + tap-feedback to `today-feed.tsx`**
 
 Modify `apps/web/src/components/today-feed.tsx`:
 
@@ -925,7 +925,7 @@ export function TodayFeed({
 }
 ```
 
-- [ ] **Step 2: Add scroll-reveal to `docket-list.tsx`**
+- [x] **Step 2: Add scroll-reveal to `docket-list.tsx`**
 
 Modify `apps/web/src/components/docket-list.tsx` — only the non-empty `return` changes (the `GhostState` empty-state branch is untouched):
 
@@ -1009,16 +1009,16 @@ export function DocketList({ cards }: { cards: DocketCard[] }) {
 }
 ```
 
-- [ ] **Step 3: Verify manually**
+- [x] **Step 3: Verify manually**
 
 Run: `pnpm --filter @proof-os/web dev`. Visit `/` signed in with at least one checklist/habit/metric set up — confirm the task list items appear in a staggered cascade rather than all at once, and tapping a habit row gives a visible press-down scale. Visit `/docket` with at least one due decision — confirm cards fade/slide in as they enter the viewport (scroll down and back up to see it re-trigger only the first time, since `once: true`).
 
-- [ ] **Step 4: Run the full workspace test suite**
+- [x] **Step 4: Run the full workspace test suite**
 
 Run: `pnpm -r test`
 Expected: all green — neither file changed carries any logic (data fetching, toggle handlers, extend-review-due) that the existing tests exercise; only presentation changed.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/components/today-feed.tsx apps/web/src/components/docket-list.tsx

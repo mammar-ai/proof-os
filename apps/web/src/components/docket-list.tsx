@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { extendReviewDue, type DocketCard } from "@/lib/actions/decisions";
 import { GhostState } from "@/components/ghost-state";
 
@@ -37,8 +38,15 @@ export function DocketList({ cards }: { cards: DocketCard[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {surfaced.map((card) => (
-        <div key={card.decisionEntryId} className="glass rounded-2xl px-4 py-3.5">
+      {surfaced.map((card, i) => (
+        <motion.div
+          key={card.decisionEntryId}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: 0.4, ease: [0.33, 0, 0.2, 1], delay: i * 0.06 }}
+          className="glass rounded-2xl px-4 py-3.5"
+        >
           <div className="text-sm text-ink">{card.decisionSummary}</div>
           <div className="mt-1 flex items-center gap-2 text-xs text-ink-muted">
             <span>Sealed {card.decisionDate}</span>
@@ -59,7 +67,7 @@ export function DocketList({ cards }: { cards: DocketCard[] }) {
               Still unresolved — extend 30 days
             </button>
           </div>
-        </div>
+        </motion.div>
       ))}
       {hiddenCount > 0 && (
         <p className="text-center text-xs text-ink-muted">+{hiddenCount} more behind these.</p>
