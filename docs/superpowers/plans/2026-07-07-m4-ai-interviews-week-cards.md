@@ -294,7 +294,7 @@ git commit -m "feat(api): add the shared conversation-orchestration service for 
 
 **Context:** This is the "model proposes, deterministic code verifies" gate the architecture doc requires for identity sentences (§5.1) and insights (§6, in the sibling plan) — reused by both, written once. A citation is only real if (a) the row exists and is owned by the user, and (b) the quoted text actually appears somewhere in that row's own content.
 
-- [ ] **Step 1: Write the failing unit test**
+- [x] **Step 1: Write the failing unit test**
 
 Create `apps/api/src/modules/ai/citation-verification.service.spec.ts`:
 
@@ -374,12 +374,12 @@ describe('CitationVerificationService', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd apps/api && pnpm test -- citation-verification`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/api/src/modules/ai/citation-verification.service.ts`:
 
@@ -450,12 +450,12 @@ export class CitationVerificationService {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `cd apps/api && pnpm test -- citation-verification`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/ai/citation-verification.service.ts apps/api/src/modules/ai/citation-verification.service.spec.ts
