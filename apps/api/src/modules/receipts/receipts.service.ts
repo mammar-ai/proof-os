@@ -34,13 +34,17 @@ export class ReceiptsService {
 
   /**
    * Evaluates every metric/habit for genuine milestones and persists any
-   * that fire. Both loops guard on "the defining entry/log is dated TODAY
-   * (in the user's timezone)" -- without that guard, calling this on every
-   * Today-page load would re-detect the SAME already-fired signal (e.g.
-   * yesterday's new max, with no new data since) on every subsequent open
-   * until the monthly cap silently absorbed the repeats. The monthly cap is
-   * a rate limit on genuine new signals, not a substitute for checking
-   * whether today produced a new signal at all.
+   * that fire. This is called on every Today-page load, so it must be
+   * idempotent for a given entry/log -- two guards make that true:
+   * (1) both loops require "the defining entry/log is dated TODAY (in the
+   * user's timezone)", so a signal that fired on a prior day never
+   * re-fires just because the page is reopened; (2) `alreadyFiredFor`
+   * checks whether a receipt already exists whose `evidence_refs` contains
+   * this exact entry/log id, so re-evaluating the SAME today's entry/log
+   * multiple times in one day (e.g. repeated page loads) fires at most
+   * once. The monthly cap (`underMonthlyCap`) is a separate rate limit on
+   * genuinely distinct new signals -- it is not a substitute for either
+   * dedupe check above.
    */
   async evaluate(userId: string): Promise<ReceiptRecord[]> {
     const client = this.supabase.client;
@@ -69,6 +73,12 @@ export class ReceiptsService {
 
       const values = entries.map((e) => Number(e.value));
       if (!detectsNewMax(values)) continue;
+
+      const alreadyFired = await this.alreadyFiredFor(userId, 'metric', metric.id, {
+        type: 'metric_entry',
+        id: latest.id,
+      });
+      if (alreadyFired) continue;
 
       const withinCap = await this.underMonthlyCap(userId, 'metric', metric.id, now);
       if (!withinCap) continue;
@@ -108,6 +118,12 @@ export class ReceiptsService {
       const { current, best } = longestRun(dates, today);
       const priorBest = longestRun(dates.slice(0, -current || undefined), today).best;
       if (current === 0 || current < best || current <= priorBest) continue;
+
+      const alreadyFired = await this.alreadyFiredFor(userId, 'habit', habit.id, {
+        type: 'habit_log',
+        id: lastLog.id,
+      });
+      if (alreadyFired) continue;
 
       const withinCap = await this.underMonthlyCap(userId, 'habit', habit.id, now);
       if (!withinCap) continue;
@@ -150,6 +166,23 @@ export class ReceiptsService {
       .update({ acknowledged_at: new Date().toISOString() })
       .eq('id', receiptId)
       .eq('user_id', userId);
+  }
+
+  private async alreadyFiredFor(
+    userId: string,
+    sourceType: 'metric' | 'habit',
+    sourceId: string,
+    evidenceRef: { type: string; id: string },
+  ): Promise<boolean> {
+    const { data } = await this.supabase.client
+      .from('receipts')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('source_type', sourceType)
+      .eq('source_id', sourceId)
+      .contains('evidence_refs', [evidenceRef])
+      .limit(1);
+    return (data?.length ?? 0) > 0;
   }
 
   private async underMonthlyCap(
