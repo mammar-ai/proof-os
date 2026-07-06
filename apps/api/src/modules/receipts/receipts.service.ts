@@ -49,7 +49,29 @@ export class ReceiptsService {
   async evaluate(userId: string): Promise<ReceiptRecord[]> {
     const client = this.supabase.client;
     const now = new Date();
-    const fired: ReceiptRecord[] = [];
+
+    // Any receipt that fired on a prior call but was never acknowledged (e.g.
+    // the user closed the tab mid-takeover, or a network failure dropped the
+    // acknowledge call) is still "queued for the next full-screen takeover"
+    // per the schema's own contract on `acknowledged_at`. Resurface it here
+    // rather than only ever returning newly-detected receipts -- there's no
+    // risk of double-firing the same signal, since `alreadyFiredFor` below
+    // would skip re-detecting/re-inserting it while the row is still pending.
+    const { data: pendingRows } = await client
+      .from('receipts')
+      .select('id, kind, headline, math_detail, evidence_refs, fired_at, acknowledged_at')
+      .eq('user_id', userId)
+      .is('acknowledged_at', null)
+      .order('fired_at', { ascending: true });
+    const fired: ReceiptRecord[] = (pendingRows ?? []).map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      headline: r.headline,
+      mathDetail: r.math_detail,
+      evidenceRefs: r.evidence_refs,
+      firedAt: r.fired_at,
+      acknowledgedAt: r.acknowledged_at,
+    }));
 
     const { data: userRow } = await client.from('users').select('timezone').eq('id', userId).single();
     const today = todayKeyInTimezone(userRow?.timezone ?? 'UTC', now);

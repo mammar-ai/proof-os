@@ -39,6 +39,11 @@ export async function listReceipts(): Promise<ReceiptView[]> {
   return result ?? [];
 }
 
-export async function acknowledgeReceipt(id: string): Promise<void> {
-  await callReceiptsEndpoint(`/receipts/${id}/acknowledge`, "POST");
+export async function acknowledgeReceipt(id: string): Promise<boolean> {
+  try {
+    const result = await callReceiptsEndpoint(`/receipts/${id}/acknowledge`, "POST");
+    return result !== null;
+  } catch {
+    return false;
+  }
 }
