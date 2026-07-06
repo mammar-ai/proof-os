@@ -1549,13 +1549,11 @@ FROM rating_state rs;
 -- default-ACL restriction as the tables above -- must come after CREATE
 -- VIEW, unlike table grants, since a view has to exist before it can be
 -- granted on.
--- A role having SELECT on a view's UNDERLYING tables does not imply SELECT
--- on the view itself -- a view is its own relation in Postgres's ACL system,
--- security_invoker or not. Confirmed the hard way (Milestone 5): rating_current
--- had `authenticated` granted here but no `service_role` grant anywhere, so the
--- first service-role reader of it (an M5 e2e test) got back nothing, silently.
--- Check this explicitly -- not just "does the underlying table have a grant" --
--- the moment ANY new role starts reading ANY of these four views.
+-- Confirmed the hard way (Milestone 5): rating_current had `authenticated`
+-- granted here but no `service_role` grant anywhere, so the first
+-- service-role reader of it (an M5 e2e test) got back nothing, silently.
+-- Check this explicitly on any of these four views the moment a new role
+-- starts reading it -- "the underlying table has a grant" is not enough.
 GRANT SELECT ON docket, decision_calibration, habit_completion_7d, rating_current
 TO authenticated;
 
