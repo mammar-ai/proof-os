@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: proof-os-api
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @proof-os/shared build && pnpm --filter @proof-os/api build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # The rest are secrets or deployment-specific values -- `sync: false`
+      # means Render prompts for them once in its dashboard rather than
+      # storing them in this repo. See docs/deployment.md for the exact
+      # value each one needs and where it comes from.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: PROVIDER_KEY_ENCRYPTION_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
