@@ -12,12 +12,18 @@ const LOCKS = [
 export function UnlocksSettings({ initiallyUnlocked }: { initiallyUnlocked: boolean }) {
   const [unlocked, setUnlocked] = useState(initiallyUnlocked);
   const [status, setStatus] = useState<"idle" | "saving">("idle");
+  const [error, setError] = useState<string | null>(null);
 
   async function handleUnlock() {
     setStatus("saving");
+    setError(null);
     const result = await unlockEverything();
     setStatus("idle");
-    if (result.ok) setUnlocked(true);
+    if (result.ok) {
+      setUnlocked(true);
+    } else {
+      setError(result.error ?? "Could not unlock. Try again.");
+    }
   }
 
   return (
@@ -33,13 +39,16 @@ export function UnlocksSettings({ initiallyUnlocked }: { initiallyUnlocked: bool
       {unlocked ? (
         <p className="text-xs text-rating-up">Unlocked. Sparse data renders sparse — that's the honest version.</p>
       ) : (
-        <button
-          onClick={handleUnlock}
-          disabled={status === "saving"}
-          className="gradient-accent rounded-xl py-2.5 text-sm font-medium text-bg"
-        >
-          {status === "saving" ? "Unlocking…" : "Unlock everything"}
-        </button>
+        <>
+          {error && <p className="text-sm text-rating-down">{error}</p>}
+          <button
+            onClick={handleUnlock}
+            disabled={status === "saving"}
+            className="gradient-accent rounded-xl py-2.5 text-sm font-medium text-bg"
+          >
+            {status === "saving" ? "Unlocking…" : "Unlock everything"}
+          </button>
+        </>
       )}
     </div>
   );
