@@ -182,7 +182,7 @@ git commit -m "feat(api): add env-configurable CORS via a shared, e2e-testable c
 
 **Context:** `apps/api` is a normal NestJS app (`nest build` → `dist/main.js`) inside a pnpm workspace. Render's default Node buildpack doesn't have `pnpm` available out of the box, but does support Node's built-in Corepack (bundled since Node 16.9+), which reads the `"packageManager": "pnpm@9.0.0"` field already in the root `package.json` — so `corepack enable` before `pnpm install` is enough, no extra Render-side configuration needed.
 
-- [ ] **Step 1: Write `render.yaml`**
+- [x] **Step 1: Write `render.yaml`**
 
 Create `render.yaml` at the repo root:
 
@@ -220,12 +220,12 @@ services:
 
 Note: `PORT` is deliberately omitted — Render injects its own `$PORT` automatically, and `main.ts` already reads `process.env.PORT ?? 3000`, so no explicit value is needed or wanted here (hardcoding one would fight Render's own port assignment).
 
-- [ ] **Step 2: Verify the YAML is well-formed**
+- [x] **Step 2: Verify the YAML is well-formed**
 
 Run: `node -e "const fs=require('fs'); const s=fs.readFileSync('render.yaml','utf8'); if(!s.includes('healthCheckPath')) throw new Error('sanity check failed'); console.log('render.yaml present and non-empty')"`
 Expected: prints the confirmation line (this only sanity-checks the file exists and has the expected key — Render's own dashboard does the authoritative YAML/schema validation when the blueprint is applied, which is a manual, account-requiring step documented in Task 4).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add render.yaml
