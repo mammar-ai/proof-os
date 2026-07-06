@@ -17,7 +17,7 @@ interface GhostStateProps {
 export function GhostState({ copy, ctaLabel, ctaHref, progress, children }: GhostStateProps) {
   return (
     <div className="glass flex flex-col items-center gap-4 rounded-2xl px-5 py-8 text-center">
-      <div className="ghost-watermark w-full">{children}</div>
+      <div className="ghost-watermark w-full" aria-hidden="true">{children}</div>
 
       {progress && (
         <div className="flex w-full max-w-40 flex-col items-center gap-1">
