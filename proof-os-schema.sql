@@ -112,6 +112,9 @@ BEGIN
     IF NEW.chosen_option IS DISTINCT FROM OLD.chosen_option THEN
       RAISE EXCEPTION 'decision % is sealed: chosen_option is immutable', OLD.id;
     END IF;
+    IF NEW.domain IS DISTINCT FROM OLD.domain THEN
+      RAISE EXCEPTION 'decision % is sealed: domain is immutable', OLD.id;
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -568,6 +571,14 @@ CREATE TABLE decision_entries (
   --   'seed'     — retro-graded Verdict Zero decision; 25% weight
   stakes_tier TEXT NOT NULL DEFAULT 'standard'
     CHECK (stakes_tier IN ('standard','sprint','seed')),
+
+  -- Category for the per-domain calibration breakdown (experience doc S5.5).
+  -- NULL for historical decisions and every onboarding-created decision
+  -- (seed/live-wire/micro stay frictionless by design) -- shown as
+  -- unclassified in the breakdown. IMMUTABLE after sealed_at (trigger-
+  -- enforced), same as confidence_pct/expected_outcome/chosen_option: set at
+  -- capture time, before the outcome is known.
+  domain TEXT CHECK (domain IN ('work','financial','relationship','health','other')),
 
   -- THE IMMUTABILITY BOUNDARY. NULL = draft (still editable). Once set, the
   -- enforce_decision_seal trigger rejects any change to confidence_pct,
@@ -1508,6 +1519,23 @@ FROM decision_entries de
 JOIN decision_reviews dr ON dr.decision_entry_id = de.id
 GROUP BY de.user_id, (de.confidence_pct / 10) * 10;
 
+-- DOMAIN-GROUPED CALIBRATION: overall hit rate per domain (not further
+-- broken down by confidence bucket -- the ghost state's own example shows
+-- "Vendor decisions: 62%", "Hiring decisions: 78%", one rate per category).
+-- Mirrors decision_calibration's shape and grants; excludes NULL domains
+-- (unclassified decisions don't appear as their own bucket here).
+CREATE VIEW decision_calibration_by_domain WITH (security_invoker = on) AS
+SELECT
+  de.user_id,
+  de.domain,
+  COUNT(*)::int AS n,
+  ROUND(AVG(dr.outcome_score) * 100, 1) AS hit_rate,
+  ROUND(AVG(de.confidence_pct), 1) AS avg_confidence
+FROM decision_entries de
+JOIN decision_reviews dr ON dr.decision_entry_id = de.id
+WHERE de.domain IS NOT NULL
+GROUP BY de.user_id, de.domain;
+
 -- HABIT COMPLETION, trailing 7 days. Fixes to the original version:
 --   - the date filter lives in the JOIN condition, so habits with zero
 --     recent logs still appear with completed_last_7d = 0;
@@ -1560,7 +1588,7 @@ FROM rating_state rs;
 -- service-role reader of it (an M5 e2e test) got back nothing, silently.
 -- Check this explicitly on any of these four views the moment a new role
 -- starts reading it -- "the underlying table has a grant" is not enough.
-GRANT SELECT ON docket, decision_calibration, habit_completion_7d, rating_current
+GRANT SELECT ON docket, decision_calibration, habit_completion_7d, rating_current, decision_calibration_by_domain
 TO authenticated;
 
 -- FIX: rating_current never got a service_role grant. Every prior reader of
@@ -1574,6 +1602,19 @@ TO authenticated;
 -- roles that touch it" convention -- docket/decision_calibration/
 -- habit_completion_7d have no service_role reader yet.
 GRANT SELECT ON rating_current TO service_role;
+
+-- FIX (same bug class, found live again -- this time before the migration
+-- ever shipped, not after): decision_calibration_by_domain's own live e2e
+-- test (apps/api/test/domain-breakdown.e2e-spec.ts, M5 continuation) reads
+-- it via the service-role admin client, same convention as every other
+-- schema-proving e2e test in this project. Confirmed directly against the
+-- running instance that an authenticated-only grant produces "permission
+-- denied for view decision_calibration_by_domain" under `SET ROLE
+-- service_role`. A role's grant on a view's underlying table (decision_entries
+-- has a service_role grant since migration 0005) does not imply a grant on
+-- the view itself -- check this explicitly the moment any new role starts
+-- reading any view, not just any table.
+GRANT SELECT ON decision_calibration_by_domain TO service_role;
 
 -- ============================================================================
 -- END OF SCHEMA

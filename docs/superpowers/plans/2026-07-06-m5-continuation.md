@@ -1409,7 +1409,7 @@ git commit -m "feat(web): persist the exact in-progress onboarding step for full
 
 **Context:** Read `proof-os-schema.sql`'s `decision_entries` table definition, the `enforce_decision_seal()` function, and the `decision_calibration` view definition in full first (search each by name). This is the one CLAUDE.md marks *permanently* blocked, not merely deferred — this task is the deliberate schema change that unblocks it.
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 Create `supabase/migrations/0011_decision_domain.sql`:
 
@@ -1486,12 +1486,12 @@ GROUP BY de.user_id, de.domain;
 GRANT SELECT ON decision_calibration_by_domain TO authenticated;
 ```
 
-- [ ] **Step 2: Apply it to the running local Supabase instance**
+- [x] **Step 2: Apply it to the running local Supabase instance**
 
 Run: `psql postgresql://postgres:postgres@127.0.0.1:54332/postgres -f supabase/migrations/0011_decision_domain.sql`
 Expected: `ALTER TABLE`, `CREATE FUNCTION`, `CREATE VIEW`, `GRANT` printed, no errors.
 
-- [ ] **Step 3: Fold into the canonical schema file**
+- [x] **Step 3: Fold into the canonical schema file**
 
 In `proof-os-schema.sql`:
 
@@ -1543,12 +1543,14 @@ GRANT SELECT ON docket, decision_calibration, habit_completion_7d, rating_curren
 TO authenticated;
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add supabase/migrations/0011_decision_domain.sql proof-os-schema.sql
 git commit -m "feat(schema): add decision_entries.domain and decision_calibration_by_domain, unblocking the per-domain breakdown"
 ```
+
+**Deviation from plan, found live before this migration ever shipped:** the migration's original text (and this task's own inline comment) granted `decision_calibration_by_domain` to `authenticated` only, on the stated assumption "no service_role reader exists for it." That assumption turned out to be wrong the moment Task 8's own e2e test was read in full: it reads this view via the service-role admin client, matching every other schema-proving e2e test in this project. Verified directly against the running instance (`SET ROLE service_role; SELECT ...`) that the authenticated-only grant produces `permission denied for view decision_calibration_by_domain` -- the exact same missing-GRANT-on-a-view bug class already hit once for `rating_current` (migration 0008). Added `GRANT SELECT ON decision_calibration_by_domain TO service_role;` to both the migration and `proof-os-schema.sql`, with an inline comment explaining why, before committing -- so this migration ships correct rather than needing a follow-up fix migration for a gap discovered one task later in the same session.
 
 ---
 
