@@ -9,6 +9,7 @@ import {
   resolveStakesTier,
   type SealedFieldEdit,
 } from "@/lib/decision-validation";
+import { calibrationUnlockCount, CALIBRATION_UNLOCK_THRESHOLD } from "@/lib/calibration-unlock";
 
 export interface DocketCard {
   decisionEntryId: string;
@@ -243,4 +244,47 @@ export async function getCalibration(): Promise<CalibrationBucket[]> {
     hitRate: Number(b.hit_rate),
     avgConfidence: Number(b.avg_confidence),
   }));
+}
+
+export interface RatingHistoryPoint {
+  createdAt: string;
+  brier: number;
+}
+
+export async function getRatingHistory(): Promise<RatingHistoryPoint[]> {
+  const { supabase, user } = await requireUser();
+  if (!user) return [];
+
+  const { data } = await supabase
+    .from("rating_history")
+    .select("created_at, brier")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: true });
+
+  return (data ?? []).map((r) => ({ createdAt: r.created_at, brier: Number(r.brier) }));
+}
+
+export interface CalibrationUnlockProgress {
+  count: number;
+  threshold: number;
+}
+
+export async function getCalibrationUnlockProgress(): Promise<CalibrationUnlockProgress> {
+  const { supabase, user } = await requireUser();
+  if (!user) return { count: 0, threshold: CALIBRATION_UNLOCK_THRESHOLD };
+
+  const { data } = await supabase
+    .from("decision_entries")
+    .select("stakes_tier")
+    .eq("user_id", user.id)
+    .eq("status", "reviewed");
+
+  const counts = { standard: 0, seed: 0, sprint: 0 };
+  for (const row of data ?? []) {
+    if (row.stakes_tier === "seed") counts.seed++;
+    else if (row.stakes_tier === "sprint") counts.sprint++;
+    else counts.standard++;
+  }
+
+  return { count: calibrationUnlockCount(counts), threshold: CALIBRATION_UNLOCK_THRESHOLD };
 }
