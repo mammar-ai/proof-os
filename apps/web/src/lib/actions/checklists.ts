@@ -116,7 +116,7 @@ export async function createCustomChecklist(input: {
   name: string;
   checklistType: ChecklistType;
   items: { content: string; isKiller: boolean }[];
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; error?: string; id?: string }> {
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Name is required." };
   const nonEmptyItems = input.items.filter((i) => i.content.trim());
@@ -146,7 +146,7 @@ export async function createCustomChecklist(input: {
 
   revalidatePath("/checklists");
   revalidatePath("/");
-  return { ok: true };
+  return { ok: true, id: checklist.id };
 }
 
 export async function archiveChecklist(id: string): Promise<{ ok: boolean; error?: string }> {
