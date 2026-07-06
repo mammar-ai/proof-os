@@ -856,7 +856,7 @@ git commit -m "feat(api): add the AI-conducted weekly review interview"
 
 **Context:** Read `apps/web/src/lib/actions/checklist-draft.ts` first for the exact server-action-calling-apps/api pattern (session/token forwarding). This screen has two paths per the degradation matrix (§8): an AI chat interview when a provider is connected, and a manual structured form (same fields) when not — both must exist, since "the app is fully usable without an AI key" is a hard requirement repeated throughout this project's docs.
 
-- [ ] **Step 1: Write the server actions**
+- [x] **Step 1: Write the server actions**
 
 Create `apps/web/src/lib/actions/weekly-review.ts`:
 
@@ -963,7 +963,7 @@ export async function saveWeeklyReview(input: {
 }
 ```
 
-- [ ] **Step 2: Write the interview component**
+- [x] **Step 2: Write the interview component**
 
 Create `apps/web/src/components/weekly-review-interview.tsx`:
 
@@ -1108,7 +1108,7 @@ export function WeeklyReviewInterview({ hasProviderConfig }: { hasProviderConfig
 }
 ```
 
-- [ ] **Step 3: Write the page**
+- [x] **Step 3: Write the page**
 
 Create `apps/web/src/app/weekly-review/page.tsx`:
 
@@ -1136,7 +1136,7 @@ export default async function WeeklyReviewPage() {
 }
 ```
 
-- [ ] **Step 4: Run the full apps/web suite and build**
+- [x] **Step 4: Run the full apps/web suite and build**
 
 Run: `pnpm --filter @proof-os/web test && pnpm --filter @proof-os/web build`
 Expected: both clean.
@@ -1145,7 +1145,7 @@ Expected: both clean.
 
 Run: `pnpm --filter @proof-os/web dev`, visit `/weekly-review` signed in without a provider connected — confirm the "connect an AI provider" message appears rather than a broken chat UI. (Full chat-flow click-through isn't verifiable in this environment — no browser tool available, per CLAUDE.md's standing limitation — so this is the manual-verification-checklist item to hand to a human, same as M5/M7's UI tasks.)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/lib/actions/weekly-review.ts apps/web/src/components/weekly-review-interview.tsx apps/web/src/app/weekly-review/page.tsx
