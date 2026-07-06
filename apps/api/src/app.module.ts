@@ -9,10 +9,31 @@ import { RingService } from './modules/ring/ring.service';
 import { SupabaseService } from './modules/supabase/supabase.service';
 import { GradingController } from './modules/grading/grading.controller';
 import { GradingService } from './modules/grading/grading.service';
+import { EncryptionService } from './modules/ai/encryption.service';
+import { ProviderConfigController } from './modules/ai/provider-config.controller';
+import { ProviderConfigService } from './modules/ai/provider-config.service';
+import { ChecklistDraftController } from './modules/ai/checklist-draft.controller';
+import { ChecklistDraftService } from './modules/ai/checklist-draft.service';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true })],
-  controllers: [AppController, HealthController, UsersController, RingController, GradingController],
-  providers: [AppService, SupabaseService, RingService, GradingService],
+  controllers: [
+    AppController,
+    HealthController,
+    UsersController,
+    RingController,
+    GradingController,
+    ProviderConfigController,
+    ChecklistDraftController,
+  ],
+  providers: [
+    AppService,
+    SupabaseService,
+    RingService,
+    GradingService,
+    EncryptionService,
+    ProviderConfigService,
+    ChecklistDraftService,
+  ],
 })
 export class AppModule {}
