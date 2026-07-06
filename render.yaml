@@ -27,3 +27,5 @@ services:
         sync: false
       - key: WEB_ORIGIN
         sync: false
+      - key: NOTIFICATION_DISPATCH_SECRET
+        sync: false

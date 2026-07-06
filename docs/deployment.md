@@ -54,6 +54,10 @@ git push -u origin main
      provider keys at rest — see `EncryptionService`). Losing/rotating this
      after users have connected a provider will make existing encrypted keys
      unreadable.
+   - `NOTIFICATION_DISPATCH_SECRET` — any random string (e.g. `openssl rand
+     -hex 32`). Required by `POST /notifications/dispatch` (checked against
+     an `x-dispatch-secret` header) — see step 5 below for why this endpoint
+     needs to exist at all on a free-tier host.
 3. Deploy. Confirm `https://<your-service>.onrender.com/health` returns
    `{"status":"ok"}` once the build finishes.
 4. Free tier note: the service spins down after ~15 minutes of no traffic;
@@ -84,7 +88,24 @@ git push -u origin main
    confirm the CORS check works by signing in from the deployed frontend
    afterward.
 
-## 5. Post-deploy smoke test
+## 5. Keep notifications firing on a free-tier host
+
+`apps/api` dispatches notifications (Verdict Drops, the Comeback Protocol,
+the Monthly Proof Report) via an in-process `@nestjs/schedule` cron tick —
+this works locally and on an always-on host, but **Render's free tier spins
+the process down after ~15 minutes of no HTTP traffic, and a sleeping
+process's in-process cron does not fire.** A user who doesn't hit the app
+themselves would never get a Comeback Protocol message, which defeats the
+point of that feature.
+
+Fix: point a free external uptime-monitor (e.g. UptimeRobot, cron-job.org)
+at `POST https://<your-service>.onrender.com/notifications/dispatch` every
+~10 minutes, with header `x-dispatch-secret: <your NOTIFICATION_DISPATCH_SECRET
+value>`. This both keeps the process awake and directly triggers dispatch,
+so it works even if the in-process cron's own timing drifts across a
+cold start.
+
+## 6. Post-deploy smoke test
 
 - Sign in via the deployed login page with a real email; confirm the magic
   link arrives and completing it lands you on `/onboarding` (fresh account)
@@ -93,3 +114,6 @@ git push -u origin main
   thing to check is item 5 under section 2 above (Redirect URLs) — this is
   the single most likely misconfiguration, and the one that has bitten this
   project before.
+- Manually curl `POST /notifications/dispatch` with the correct header once
+  to confirm it returns `{"sent":0,"failed":0}` (or similar) rather than a
+  401 — that's this new endpoint's own configuration proving itself out.

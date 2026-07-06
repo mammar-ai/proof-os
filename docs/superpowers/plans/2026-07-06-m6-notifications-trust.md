@@ -1733,24 +1733,24 @@ git commit -m "feat: add one-click JSON data export, single-decision delete, and
 - Modify: `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`
 - Modify: `docs/deployment.md`
 
-- [ ] **Step 1: Full workspace verification**
+- [x] **Step 1: Full workspace verification**
 
 Run: `pnpm -r build && pnpm -r test` (unit) and `cd apps/api && pnpm test:e2e` (e2e)
 Expected: all clean.
 
-- [ ] **Step 2: Add the Render-free-tier cron caveat to the deployment guide**
+- [x] **Step 2: Add the Render-free-tier cron caveat to the deployment guide**
 
 Modify `docs/deployment.md` — add a short new section after the existing post-deploy smoke test, noting that `POST /notifications/dispatch` (guarded by `NOTIFICATION_DISPATCH_SECRET`) needs an external pinger (e.g. a free uptime-monitor hitting it every ~10 minutes) for reliable delivery once deployed on Render's free tier, since the in-process `@Cron` alone doesn't fire while the process is asleep. Also add `NOTIFICATION_DISPATCH_SECRET` to the list of Render env vars in the deployment guide's Render section.
 
-- [ ] **Step 3: Update the master plan**
+- [x] **Step 3: Update the master plan**
 
 In `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, replace the "Milestone 6 — Notifications & Trust (brief)" section's checkboxes and add a "## M6 Completion Notes" section (matching the style of prior completion-notes sections) covering: the producer/dispatcher-collapsed-into-one-tick architecture and why (avoids quiet-hours-across-midnight timestamp math entirely), the stubbed-sender decision and why (no push/email provider account, same class of gap as M7's Render/Vercel), the Render-free-tier cron caveat, the six judgment calls from this plan's header, and the live-proven FK cascade for account deletion. Update the milestone tracker line.
 
-- [ ] **Step 4: Update `CLAUDE.md` and `AGENTS.md`**
+- [x] **Step 4: Update `CLAUDE.md` and `AGENTS.md`**
 
 In both files: add an M6 progress paragraph, remove the M6 bullet from "What's Remaining" (nothing else needs removing — M4 continuation is the only item left after this), add a Document Map row for this plan file, and add any new real bug found during implementation to the running bug list (only if one is actually found while executing — do not add a placeholder entry).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add CLAUDE.md AGENTS.md docs/superpowers/plans/2026-07-05-proof-os-mlp.md docs/deployment.md docs/superpowers/plans/2026-07-06-m6-notifications-trust.md
