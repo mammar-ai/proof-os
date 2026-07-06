@@ -22,7 +22,7 @@ export function BrierTrendline({ history, unlockedEverything }: BrierTrendlinePr
       >
         <svg viewBox="0 0 100 30" className="h-8 w-full">
           <polyline
-            points={EXAMPLE_TRENDLINE.map((v, i) => `${(i / (EXAMPLE_TRENDLINE.length - 1)) * 100},${v * 60}`).join(
+            points={EXAMPLE_TRENDLINE.map((v, i) => `${(i / (EXAMPLE_TRENDLINE.length - 1)) * 100},${v * 30}`).join(
               " ",
             )}
             fill="none"
@@ -34,15 +34,23 @@ export function BrierTrendline({ history, unlockedEverything }: BrierTrendlinePr
     );
   }
 
-  const points = history.map((h, i) => `${(i / Math.max(1, history.length - 1)) * 100},${h.brier * 60}`);
+  const points = history.map((h, i) => `${(i / Math.max(1, history.length - 1)) * 100},${h.brier * 30}`);
 
   return (
     <div className="glass flex flex-col gap-3 rounded-2xl p-5">
       <div className="text-xs uppercase tracking-wide text-ink-muted">Brier trendline</div>
-      <svg viewBox="0 0 100 30" className="h-16 w-full">
-        <polyline points={points.join(" ")} fill="none" stroke="var(--accent-teal)" strokeWidth="1.5" />
-      </svg>
-      <p className="text-xs text-ink-muted">Lower is better calibrated. {history.length} grades.</p>
+      {history.length < 2 ? (
+        <p className="text-xs text-ink-muted">
+          Not enough grades yet for a trendline — {history.length}/2 minimum.
+        </p>
+      ) : (
+        <svg viewBox="0 0 100 30" className="h-16 w-full">
+          <polyline points={points.join(" ")} fill="none" stroke="var(--accent-teal)" strokeWidth="1.5" />
+        </svg>
+      )}
+      <p className="text-xs text-ink-muted">
+        Lower is better calibrated. {history.length} grade{history.length === 1 ? "" : "s"}.
+      </p>
     </div>
   );
 }

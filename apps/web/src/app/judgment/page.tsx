@@ -42,7 +42,7 @@ export default async function JudgmentPage() {
         unlockedEverything={unlockedEverything}
       />
       <BrierTrendline history={history} unlockedEverything={unlockedEverything} />
-      <DomainBreakdown gradedCount={rating?.gradedCount ?? 0} />
+      <DomainBreakdown gradedCount={rating?.gradedCount ?? 0} unlockedEverything={unlockedEverything} />
     </main>
   );
 }
