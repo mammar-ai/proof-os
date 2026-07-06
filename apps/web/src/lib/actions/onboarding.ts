@@ -263,15 +263,23 @@ export async function getOnboardingReceipt(ids: OnboardingReceiptIds = {}): Prom
     ? decisions?.find((d) => d.id === ids.microDecisionId) ?? null
     : decisions?.find((d) => !d.is_seed && d.stakes_tier === "sprint") ?? null;
 
-  const { data: checklists } = await supabase
-    .from("checklists")
-    .select("id, name, checklist_items(content, is_killer_item)")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(ids.checklistId ? 50 : 1);
   const checklist = ids.checklistId
-    ? checklists?.find((c) => c.id === ids.checklistId) ?? null
-    : checklists?.[0] ?? null;
+    ? ((
+        await supabase
+          .from("checklists")
+          .select("id, name, checklist_items(content, is_killer_item)")
+          .eq("user_id", user.id)
+          .eq("id", ids.checklistId)
+          .maybeSingle()
+      ).data ?? null)
+    : ((
+        await supabase
+          .from("checklists")
+          .select("id, name, checklist_items(content, is_killer_item)")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: true })
+          .limit(1)
+      ).data?.[0] ?? null);
   const killer = checklist?.checklist_items.find((i) => i.is_killer_item) ?? null;
 
   return {
