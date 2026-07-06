@@ -15,6 +15,7 @@ export function StepReceipt({ seedDecisionId, liveWireDecisionId, microDecisionI
   const router = useRouter();
   const [receipt, setReceipt] = useState<OnboardingReceipt | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     getOnboardingReceipt({ seedDecisionId, liveWireDecisionId, microDecisionId, checklistId }).then(setReceipt);
@@ -22,7 +23,13 @@ export function StepReceipt({ seedDecisionId, liveWireDecisionId, microDecisionI
 
   async function handleEnter() {
     setSubmitting(true);
-    await completeOnboarding();
+    setError(null);
+    const result = await completeOnboarding();
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error ?? "Could not finish onboarding.");
+      return;
+    }
     router.push("/");
   }
 
@@ -61,6 +68,7 @@ export function StepReceipt({ seedDecisionId, liveWireDecisionId, microDecisionI
         <div>Day 1 ring: {receipt.ringClosedToday ? "closed" : "open"}.</div>
       </div>
       <p className="text-sm text-ink-muted">Nothing here was given. Everything is checkable.</p>
+      {error && <p className="text-sm text-rating-down">{error}</p>}
       <button
         onClick={handleEnter}
         disabled={submitting}

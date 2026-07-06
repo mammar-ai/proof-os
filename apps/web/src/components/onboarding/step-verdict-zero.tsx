@@ -16,11 +16,18 @@ export function StepVerdictZero({ onDone }: { onDone: (seedDecisionId: string) =
   const [outcomeScore, setOutcomeScore] = useState<0 | 0.5 | 1 | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [createdDecisionId, setCreatedDecisionId] = useState<string | null>(null);
 
   // Confidence is captured and locked in the "capture" phase, BEFORE this
   // phase ever asks what happened -- the exact ordering the experience doc
   // requires ("Before we get to how it turned out -- at the moment you
   // decided, how sure were you?").
+  //
+  // createSeedDecision and submitGrade are two separate calls; if the first
+  // succeeds but the second fails (network drop, apps/api down), retrying
+  // must not create a second, disconnected seed decision. The created id is
+  // cached in state once creation succeeds, so a retry only re-attempts
+  // submitGrade against the already-created decision.
   async function handleGrade() {
     if (outcomeScore === null) {
       setError("Grade the outcome first.");
@@ -28,13 +35,20 @@ export function StepVerdictZero({ onDone }: { onDone: (seedDecisionId: string) =
     }
     setSubmitting(true);
     setError(null);
-    const created = await createSeedDecision({ decisionSummary, chosenOption, expectedOutcome, confidencePct });
-    if (!created.ok || !created.id) {
-      setSubmitting(false);
-      setError(created.error ?? "Could not save.");
-      return;
+
+    let decisionId = createdDecisionId;
+    if (!decisionId) {
+      const created = await createSeedDecision({ decisionSummary, chosenOption, expectedOutcome, confidencePct });
+      if (!created.ok || !created.id) {
+        setSubmitting(false);
+        setError(created.error ?? "Could not save.");
+        return;
+      }
+      decisionId = created.id;
+      setCreatedDecisionId(created.id);
     }
-    const graded = await submitGrade(created.id, {
+
+    const graded = await submitGrade(decisionId, {
       actualOutcome,
       outcomeScore,
       wasGoodDecision: null,
@@ -45,7 +59,7 @@ export function StepVerdictZero({ onDone }: { onDone: (seedDecisionId: string) =
       setError(graded.error);
       return;
     }
-    onDone(created.id);
+    onDone(decisionId);
   }
 
   if (phase === "capture") {
