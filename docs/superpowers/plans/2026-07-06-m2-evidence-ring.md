@@ -62,7 +62,7 @@ Without this, `toggleRunItem` (Task 10) has no `onConflict` target to upsert aga
 - Modify: `proof-os-schema.sql`
 - Create: `supabase/migrations/0004_checklist_run_items_unique.sql`
 
-- [ ] **Step 1: Add the constraint to the canonical schema, in place**
+- [x] **Step 1: Add the constraint to the canonical schema, in place**
 
 In `proof-os-schema.sql`, find the `checklist_run_items` table (currently ends with the two `CREATE INDEX` lines just after it):
 
@@ -83,7 +83,7 @@ CREATE UNIQUE INDEX uq_checklist_run_items_run_item
   ON checklist_run_items(checklist_run_id, checklist_item_id);
 ```
 
-- [ ] **Step 2: Write the migration file**
+- [x] **Step 2: Write the migration file**
 
 Create `supabase/migrations/0004_checklist_run_items_unique.sql`:
 
@@ -98,7 +98,7 @@ CREATE UNIQUE INDEX uq_checklist_run_items_run_item
   ON checklist_run_items(checklist_run_id, checklist_item_id);
 ```
 
-- [ ] **Step 3: Apply it to the local Supabase instance and confirm it lands cleanly**
+- [x] **Step 3: Apply it to the local Supabase instance and confirm it lands cleanly**
 
 ```bash
 supabase db reset
@@ -106,7 +106,7 @@ supabase db reset
 
 Expected: resets clean, all 4 migrations (0001-0004) apply with no errors. If your local instance was left running from a previous session, `supabase stop && supabase start` first.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add proof-os-schema.sql supabase/migrations/0004_checklist_run_items_unique.sql
@@ -127,7 +127,7 @@ Every artifact date (`run_date`, `log_date`, `entry_date`) must be resolved in t
 - Create: `apps/web/src/lib/day.ts`
 - Test: `apps/web/test/day.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `apps/web/test/day.test.ts`:
 
@@ -158,7 +158,7 @@ describe("todayKeyInTimezone", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 ```bash
 pnpm --filter web exec vitest run test/day.test.ts
@@ -166,7 +166,7 @@ pnpm --filter web exec vitest run test/day.test.ts
 
 Expected: FAIL — `Cannot find module '@/lib/day'`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/web/src/lib/day.ts`:
 
@@ -189,7 +189,7 @@ export function todayKeyInTimezone(timezone: string, now: Date = new Date()): st
 
 `en-CA` formats as `YYYY-MM-DD`, which is exactly the Postgres `DATE` string format — no parsing step needed.
 
-- [ ] **Step 4: Run it and confirm it passes**
+- [x] **Step 4: Run it and confirm it passes**
 
 ```bash
 pnpm --filter web exec vitest run test/day.test.ts
@@ -197,7 +197,7 @@ pnpm --filter web exec vitest run test/day.test.ts
 
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/lib/day.ts apps/web/test/day.test.ts
@@ -220,7 +220,7 @@ Also: both `apps/web` (Next.js dev server) and `apps/api` (Nest) default to port
 - Modify: `apps/api/.env` (gitignored, not committed)
 - Modify: `apps/web/.env.local` (gitignored, not committed)
 
-- [ ] **Step 1: Implement the service**
+- [x] **Step 1: Implement the service**
 
 Create `apps/api/src/modules/supabase/supabase.service.ts`:
 
@@ -247,7 +247,7 @@ export class SupabaseService {
 
 No test for this file — it's a thin constructor wrapper around an already-proven client (the same `createClient(url, serviceRoleKey)` call the RLS e2e test already uses successfully). Real coverage comes from Task 6's e2e test exercising it against live Supabase.
 
-- [ ] **Step 2: Assign `apps/api` its own port**
+- [x] **Step 2: Assign `apps/api` its own port**
 
 Add to `apps/api/.env` (create the line if `PORT` isn't already there):
 
@@ -255,7 +255,7 @@ Add to `apps/api/.env` (create the line if `PORT` isn't already there):
 PORT=3001
 ```
 
-- [ ] **Step 3: Point `apps/web` at it**
+- [x] **Step 3: Point `apps/web` at it**
 
 Add to `apps/web/.env.local`:
 
@@ -265,7 +265,7 @@ API_URL=http://localhost:3001
 
 No `NEXT_PUBLIC_` prefix — this is only ever read server-side (Server Components/Server Actions), never by the browser, so it must not be exposed to the client bundle.
 
-- [ ] **Step 4: Verify both servers boot on their own ports without colliding**
+- [x] **Step 4: Verify both servers boot on their own ports without colliding**
 
 In two terminals:
 
@@ -278,7 +278,7 @@ pnpm --filter web dev
 
 Expected: api logs listening on port 3001, web logs `http://localhost:3000`, neither errors with `EADDRINUSE`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `.env`/`.env.local` are gitignored, so there's nothing to commit for the env changes themselves. Commit just the new service file:
 
@@ -299,7 +299,7 @@ service-role key, per the owner-READ data-access convention in CLAUDE.md."
 - Create: `apps/api/src/modules/ring/date-window.ts`
 - Test: `apps/api/src/modules/ring/date-window.spec.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `apps/api/src/modules/ring/date-window.spec.ts`:
 
@@ -349,7 +349,7 @@ describe('date-window', () => {
 });
 ```
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 ```bash
 pnpm --filter api exec jest date-window.spec.ts
@@ -357,7 +357,7 @@ pnpm --filter api exec jest date-window.spec.ts
 
 Expected: FAIL — cannot find module `./date-window`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/api/src/modules/ring/date-window.ts`:
 
@@ -407,7 +407,7 @@ export function eachDateKey(from: string, to: string): string[] {
 }
 ```
 
-- [ ] **Step 4: Run and confirm pass**
+- [x] **Step 4: Run and confirm pass**
 
 ```bash
 pnpm --filter api exec jest date-window.spec.ts
@@ -415,7 +415,7 @@ pnpm --filter api exec jest date-window.spec.ts
 
 Expected: PASS (8 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/ring/date-window.ts apps/api/src/modules/ring/date-window.spec.ts
@@ -441,7 +441,7 @@ This is the load-bearing piece of M2: it computes today's Ring qualification and
 - Modify: `apps/api/src/app.module.ts`
 - Modify: `apps/api/package.json`
 
-- [ ] **Step 1: Add the workspace dependency**
+- [x] **Step 1: Add the workspace dependency**
 
 In `apps/api/package.json`, add to `dependencies`:
 
@@ -455,7 +455,7 @@ Run:
 pnpm install
 ```
 
-- [ ] **Step 2: Implement RingService**
+- [x] **Step 2: Implement RingService**
 
 Create `apps/api/src/modules/ring/ring.service.ts`:
 
@@ -626,7 +626,7 @@ export class RingService {
 
 Note on scope: per the schema's own comment, the Ring should also qualify on "a decision captured, or a verdict graded" — those tables (`decision_entries`, `decision_reviews`) don't get written to until M3. This is intentionally out of scope here; extend `getQualifyingDates` in M3 when those tables have real rows.
 
-- [ ] **Step 3: Implement RingController**
+- [x] **Step 3: Implement RingController**
 
 Create `apps/api/src/modules/ring/ring.controller.ts`:
 
@@ -649,7 +649,7 @@ export class RingController {
 }
 ```
 
-- [ ] **Step 4: Register in the module**
+- [x] **Step 4: Register in the module**
 
 Modify `apps/api/src/app.module.ts`:
 
@@ -672,7 +672,7 @@ import { SupabaseService } from './modules/supabase/supabase.service';
 export class AppModule {}
 ```
 
-- [ ] **Step 5: Build to confirm no tsc errors**
+- [x] **Step 5: Build to confirm no tsc errors**
 
 ```bash
 pnpm --filter api build
@@ -680,7 +680,7 @@ pnpm --filter api build
 
 Expected: clean build. (Full runtime proof comes from Task 6's e2e test — this step only proves the types line up.)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/modules/ring apps/api/src/app.module.ts apps/api/package.json pnpm-lock.yaml
@@ -701,7 +701,7 @@ Follows the exact pattern already established in `apps/api/test/rls/rls.e2e-spec
 **Files:**
 - Create: `apps/api/test/ring.e2e-spec.ts`
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
 
 Create `apps/api/test/ring.e2e-spec.ts`:
 
@@ -868,7 +868,7 @@ describe('Ring (e2e, live local Supabase)', () => {
 });
 ```
 
-- [ ] **Step 2: Run it against the live local Supabase instance**
+- [x] **Step 2: Run it against the live local Supabase instance**
 
 Ensure `supabase status` shows it running (`supabase start` if not), then:
 
@@ -878,7 +878,7 @@ pnpm --filter api exec jest --config test/jest-e2e.json ring.e2e-spec.ts
 
 Expected: PASS (4 tests). This is also the concrete proof that the dynamic-`import()` fix for the ESM/CJS packaging risk actually works at runtime, not just in theory.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/api/test/ring.e2e-spec.ts
@@ -895,7 +895,7 @@ Proves the finalize/live-today split, freeze/rest-day preservation, and
 **Files:**
 - Create: `apps/web/src/lib/ring.ts`
 
-- [ ] **Step 1: Implement**
+- [x] **Step 1: Implement**
 
 Create `apps/web/src/lib/ring.ts`:
 
@@ -929,7 +929,7 @@ export async function fetchRingToday(): Promise<RingToday | null> {
 
 No unit test — this is a thin fetch wrapper; it's exercised for real in Task 14's manual verification pass, with both servers running.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add apps/web/src/lib/ring.ts
@@ -943,7 +943,7 @@ git commit -m "feat(web): add server-to-server fetch for GET /ring/today"
 **Files:**
 - Create: `apps/web/src/lib/actions/habits.ts`
 
-- [ ] **Step 1: Implement**
+- [x] **Step 1: Implement**
 
 Create `apps/web/src/lib/actions/habits.ts`:
 
@@ -1069,13 +1069,13 @@ export async function setHabitLog(
 
 This mirrors the exact shape of the already-established `apps/web/src/lib/actions/settings.ts` (thin Server Action wrapping a user-scoped Supabase query, relying on RLS) — no bespoke test file, matching that precedent; correctness of the underlying RLS policies is already proven by `apps/api/test/rls/rls.e2e-spec.ts`.
 
-- [ ] **Step 2: Build to confirm no type errors**
+- [x] **Step 2: Build to confirm no type errors**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/src/lib/actions/habits.ts
@@ -1089,7 +1089,7 @@ git commit -m "feat(web): add habits Server Actions (list/create/archive/log)"
 **Files:**
 - Create: `apps/web/src/lib/actions/metrics.ts`
 
-- [ ] **Step 1: Implement**
+- [x] **Step 1: Implement**
 
 Create `apps/web/src/lib/actions/metrics.ts`:
 
@@ -1213,13 +1213,13 @@ export async function setMetricEntry(
 }
 ```
 
-- [ ] **Step 2: Build to confirm no type errors**
+- [x] **Step 2: Build to confirm no type errors**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/src/lib/actions/metrics.ts
@@ -1236,7 +1236,7 @@ Before writing the checklist Server Actions (Task 11), extract and test the one 
 - Create: `apps/web/src/lib/checklist-run-completion.ts`
 - Test: `apps/web/test/checklist-run-completion.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `apps/web/test/checklist-run-completion.test.ts`:
 
@@ -1259,7 +1259,7 @@ describe("isRunComplete", () => {
 });
 ```
 
-- [ ] **Step 2: Run and confirm it fails**
+- [x] **Step 2: Run and confirm it fails**
 
 ```bash
 pnpm --filter web exec vitest run test/checklist-run-completion.test.ts
@@ -1267,7 +1267,7 @@ pnpm --filter web exec vitest run test/checklist-run-completion.test.ts
 
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/web/src/lib/checklist-run-completion.ts`:
 
@@ -1281,7 +1281,7 @@ export function isRunComplete(totalItemCount: number, checkedItemCount: number):
 }
 ```
 
-- [ ] **Step 4: Run and confirm it passes**
+- [x] **Step 4: Run and confirm it passes**
 
 ```bash
 pnpm --filter web exec vitest run test/checklist-run-completion.test.ts
@@ -1289,7 +1289,7 @@ pnpm --filter web exec vitest run test/checklist-run-completion.test.ts
 
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/lib/checklist-run-completion.ts apps/web/test/checklist-run-completion.test.ts
@@ -1303,7 +1303,7 @@ git commit -m "feat(web): add and test the checklist run-completion rule"
 **Files:**
 - Create: `apps/web/src/lib/actions/checklists.ts`
 
-- [ ] **Step 1: Implement**
+- [x] **Step 1: Implement**
 
 Create `apps/web/src/lib/actions/checklists.ts`:
 
@@ -1595,13 +1595,13 @@ export async function toggleRunItem(
 }
 ```
 
-- [ ] **Step 2: Build to confirm no type errors**
+- [x] **Step 2: Build to confirm no type errors**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/src/lib/actions/checklists.ts
@@ -1622,7 +1622,7 @@ Three small CRUD screens, same shape as the existing `/settings` page (server co
 - Create: `apps/web/src/app/checklists/page.tsx`
 - Create: `apps/web/src/components/checklists-manager.tsx`
 
-- [ ] **Step 1: Habits page + manager**
+- [x] **Step 1: Habits page + manager**
 
 Create `apps/web/src/app/habits/page.tsx`:
 
@@ -1714,7 +1714,7 @@ export function HabitsManager({ initial }: { initial: HabitRecord[] }) {
 }
 ```
 
-- [ ] **Step 2: Metrics page + manager**
+- [x] **Step 2: Metrics page + manager**
 
 Create `apps/web/src/app/metrics/page.tsx`:
 
@@ -1821,7 +1821,7 @@ export function MetricsManager({ initial }: { initial: MetricDefinitionRecord[] 
 }
 ```
 
-- [ ] **Step 3: Checklists page + manager**
+- [x] **Step 3: Checklists page + manager**
 
 Create `apps/web/src/app/checklists/page.tsx`:
 
@@ -1977,13 +1977,13 @@ export function ChecklistsManager({ initial, templates }: ChecklistsManagerProps
 
 Editing a checklist's items after creation is intentionally out of scope for M2 — archive and recreate if it needs to change. Note this in the M2 completion notes (Task 15).
 
-- [ ] **Step 4: Build**
+- [x] **Step 4: Build**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/app/habits apps/web/src/app/metrics apps/web/src/app/checklists apps/web/src/components/habits-manager.tsx apps/web/src/components/metrics-manager.tsx apps/web/src/components/checklists-manager.tsx
@@ -2004,7 +2004,7 @@ Replaces `apps/web/src/lib/mock-data.ts`'s `seedTasks`/`MOCK_STREAK` and the old
 - Create: `apps/web/src/components/checklist-run-card.tsx`
 - Create: `apps/web/src/components/metric-entry-row.tsx`
 
-- [ ] **Step 1: Slim down mock-data.ts**
+- [x] **Step 1: Slim down mock-data.ts**
 
 Replace the full contents of `apps/web/src/lib/mock-data.ts` with:
 
@@ -2022,7 +2022,7 @@ export const MOCK_RATING = {
 };
 ```
 
-- [ ] **Step 2: `checklist-run-card.tsx`**
+- [x] **Step 2: `checklist-run-card.tsx`**
 
 Create `apps/web/src/components/checklist-run-card.tsx`:
 
@@ -2101,7 +2101,7 @@ export function ChecklistRunCard({ checklist, onToggleItem }: ChecklistRunCardPr
 }
 ```
 
-- [ ] **Step 3: `metric-entry-row.tsx`**
+- [x] **Step 3: `metric-entry-row.tsx`**
 
 Create `apps/web/src/components/metric-entry-row.tsx`:
 
@@ -2142,7 +2142,7 @@ export function MetricEntryRow({ metric, onSave }: MetricEntryRowProps) {
 }
 ```
 
-- [ ] **Step 4: `today-feed.tsx`** (replaces `task-list.tsx`)
+- [x] **Step 4: `today-feed.tsx`** (replaces `task-list.tsx`)
 
 Delete `apps/web/src/components/task-list.tsx`. Create `apps/web/src/components/today-feed.tsx`:
 
@@ -2217,7 +2217,7 @@ export function TodayFeed({
 }
 ```
 
-- [ ] **Step 5: `today-view.tsx`** (the client component)
+- [x] **Step 5: `today-view.tsx`** (the client component)
 
 Create `apps/web/src/components/today-view.tsx`:
 
@@ -2367,7 +2367,7 @@ export function TodayView({
 }
 ```
 
-- [ ] **Step 6: Rewrite `page.tsx`**
+- [x] **Step 6: Rewrite `page.tsx`**
 
 Replace the full contents of `apps/web/src/app/page.tsx`:
 
@@ -2414,7 +2414,7 @@ export default async function Home() {
 }
 ```
 
-- [ ] **Step 7: Build**
+- [x] **Step 7: Build**
 
 ```bash
 pnpm --filter web build
@@ -2422,7 +2422,7 @@ pnpm --filter web build
 
 Expected: clean build. Fix any type mismatches between the new component prop types now (this is exactly the kind of `tsc`-only error `pnpm test` won't catch, per the M1 lesson recorded in CLAUDE.md).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/web/src/lib/mock-data.ts apps/web/src/app/page.tsx apps/web/src/components/today-view.tsx apps/web/src/components/today-feed.tsx apps/web/src/components/checklist-run-card.tsx apps/web/src/components/metric-entry-row.tsx
@@ -2440,7 +2440,7 @@ stays -- Judgment Rating persistence is Milestone 3's scope."
 
 **Files:** none (verification only)
 
-- [ ] **Step 1: Run every automated check**
+- [x] **Step 1: Run every automated check**
 
 ```bash
 pnpm -r build
@@ -2449,7 +2449,7 @@ pnpm -r test
 
 Expected: all green, including the new `date-window.spec.ts`, `ring.e2e-spec.ts` (requires local Supabase running — `supabase status` first), `day.test.ts`, and `checklist-run-completion.test.ts`.
 
-- [ ] **Step 2: Manual smoke test with both servers running**
+- [x] **Step 2: Manual smoke test with both servers running**
 
 Terminal 1:
 ```bash
@@ -2471,7 +2471,7 @@ In the browser (`http://localhost:3000`, signed in from M1's login flow):
 8. Reload `/` — confirm the Ring now shows `current: 1` (today counted live) even though nothing is persisted to `user_streaks` yet (expected, per the design).
 9. Use the week strip to navigate to yesterday — confirm the feed shows yesterday's state (should be empty, since nothing was logged for that date), and switches back correctly when returning to today.
 
-- [ ] **Step 3: Update the master plan's tracker**
+- [x] **Step 3: Update the master plan's tracker**
 
 In `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, check off Milestone 2's tracker line and the two step-0 checkboxes in its brief section (`Author the detailed plan.` / `Execute it.`), and add an "M2 Completion Notes" subsection (matching M0/M1's style) documenting:
 - The `checklist_run_items` missing-unique-constraint fix.
@@ -2480,11 +2480,11 @@ In `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, check off Milestone 2's 
 - The Ring's "finalize yesterday, live-check today" design and why today is never persisted mid-day.
 - The explicitly out-of-scope decision: checklist items aren't editable after creation (archive + recreate); Ring qualification doesn't yet include decisions/grades (M3).
 
-- [ ] **Step 4: Update `CLAUDE.md` / `AGENTS.md`**
+- [x] **Step 4: Update `CLAUDE.md` / `AGENTS.md`**
 
 Move Milestone 2 from "What's Remaining" into "Progress" (mirroring the M0/M1 style already there), and add the same "real bugs found" callouts listed above to the load-bearing bug list, since future milestones touching the Ring or cross-app calls need to know about them.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-07-05-proof-os-mlp.md CLAUDE.md AGENTS.md

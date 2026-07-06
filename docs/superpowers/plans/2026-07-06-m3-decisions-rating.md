@@ -47,7 +47,7 @@
 - Modify: `proof-os-schema.sql`
 - Create: `supabase/migrations/0006_grading_functions.sql`
 
-- [ ] **Step 1: Add the functions to the canonical schema**
+- [x] **Step 1: Add the functions to the canonical schema**
 
 In `proof-os-schema.sql`, immediately after the `rating_history` table's `CREATE INDEX idx_rating_history_review` line (end of the JUDGMENT RATING section, before "THE RING"), add:
 
@@ -161,11 +161,11 @@ GRANT EXECUTE ON FUNCTION apply_grade(UUID, UUID, TEXT, NUMERIC, BOOLEAN, TEXT, 
 GRANT EXECUTE ON FUNCTION apply_grade_revision(UUID, UUID, TEXT, NUMERIC, BOOLEAN, TEXT, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC) TO service_role;
 ```
 
-- [ ] **Step 2: Write the migration file**
+- [x] **Step 2: Write the migration file**
 
 Create `supabase/migrations/0006_grading_functions.sql` with the exact same SQL as Step 1 (both the two `CREATE OR REPLACE FUNCTION` blocks and the two `GRANT EXECUTE` lines).
 
-- [ ] **Step 3: Apply and verify**
+- [x] **Step 3: Apply and verify**
 
 ```bash
 npx supabase db reset
@@ -173,7 +173,7 @@ npx supabase db reset
 
 Expected: all 6 migrations (0001-0006) apply cleanly.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add proof-os-schema.sql supabase/migrations/0006_grading_functions.sql
@@ -194,7 +194,7 @@ functions just persist already-computed numbers)."
 - Create: `apps/web/src/lib/decision-validation.ts`
 - Test: `apps/web/test/decision-validation.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `apps/web/test/decision-validation.test.ts`:
 
@@ -289,7 +289,7 @@ describe("resolveStakesTier", () => {
 });
 ```
 
-- [ ] **Step 2: Run and confirm failure**
+- [x] **Step 2: Run and confirm failure**
 
 ```bash
 pnpm --filter web exec vitest run test/decision-validation.test.ts
@@ -297,7 +297,7 @@ pnpm --filter web exec vitest run test/decision-validation.test.ts
 
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/web/src/lib/decision-validation.ts`:
 
@@ -368,7 +368,7 @@ export function resolveStakesTier(decisionDate: string, reviewDueDate: string): 
 }
 ```
 
-- [ ] **Step 4: Run and confirm pass**
+- [x] **Step 4: Run and confirm pass**
 
 ```bash
 pnpm --filter web exec vitest run test/decision-validation.test.ts
@@ -376,7 +376,7 @@ pnpm --filter web exec vitest run test/decision-validation.test.ts
 
 Expected: PASS (11 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/lib/decision-validation.ts apps/web/test/decision-validation.test.ts
@@ -391,7 +391,7 @@ git commit -m "feat(web): add decision capture validation, seal guard, stakes-ti
 - Modify: `apps/web/package.json`
 - Create: `apps/web/src/lib/actions/decisions.ts`
 
-- [ ] **Step 1: Add the shared package dependency**
+- [x] **Step 1: Add the shared package dependency**
 
 In `apps/web/package.json`, add to `dependencies`:
 
@@ -405,7 +405,7 @@ Run:
 pnpm install
 ```
 
-- [ ] **Step 2: Implement the Server Actions**
+- [x] **Step 2: Implement the Server Actions**
 
 Create `apps/web/src/lib/actions/decisions.ts`:
 
@@ -658,13 +658,13 @@ export async function getCalibration(): Promise<CalibrationBucket[]> {
 }
 ```
 
-- [ ] **Step 3: Build to confirm no type errors**
+- [x] **Step 3: Build to confirm no type errors**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/package.json pnpm-lock.yaml apps/web/src/lib/actions/decisions.ts
@@ -680,7 +680,7 @@ git commit -m "feat(web): add decisions Server Actions (capture/seal, Docket, gr
 - Create: `apps/api/src/modules/grading/grading.controller.ts`
 - Modify: `apps/api/src/app.module.ts`
 
-- [ ] **Step 1: Implement GradingService**
+- [x] **Step 1: Implement GradingService**
 
 Create `apps/api/src/modules/grading/grading.service.ts`:
 
@@ -832,7 +832,7 @@ export class GradingService {
 }
 ```
 
-- [ ] **Step 2: Implement GradingController**
+- [x] **Step 2: Implement GradingController**
 
 Create `apps/api/src/modules/grading/grading.controller.ts`:
 
@@ -868,7 +868,7 @@ export class GradingController {
 }
 ```
 
-- [ ] **Step 3: Register in the module**
+- [x] **Step 3: Register in the module**
 
 Modify `apps/api/src/app.module.ts` — add the imports and register `GradingController`/`GradingService`:
 
@@ -893,7 +893,7 @@ import { GradingService } from './modules/grading/grading.service';
 export class AppModule {}
 ```
 
-- [ ] **Step 4: Add the shared dependency and build**
+- [x] **Step 4: Add the shared dependency and build**
 
 `@proof-os/shared` is already a dependency of `apps/api` (added in M2). Build:
 
@@ -903,7 +903,7 @@ pnpm --filter api build
 
 Expected: clean build.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/grading apps/api/src/app.module.ts
@@ -921,7 +921,7 @@ apply_grade_revision Postgres functions added in the schema task."
 **Files:**
 - Create: `apps/api/test/grading.e2e-spec.ts`
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
 
 Create `apps/api/test/grading.e2e-spec.ts`:
 
@@ -1133,7 +1133,7 @@ describe('Grading (e2e, live local Supabase)', () => {
 });
 ```
 
-- [ ] **Step 2: Run against the live local Supabase instance**
+- [x] **Step 2: Run against the live local Supabase instance**
 
 ```bash
 pnpm --filter api exec jest --config test/jest-e2e.json grading.e2e-spec.ts
@@ -1141,7 +1141,7 @@ pnpm --filter api exec jest --config test/jest-e2e.json grading.e2e-spec.ts
 
 Expected: PASS (5 tests).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/api/test/grading.e2e-spec.ts
@@ -1156,7 +1156,7 @@ git commit -m "test(api): add grading e2e tests (happy path, revision, floor/cap
 - Create: `apps/web/src/app/decisions/new/page.tsx`
 - Create: `apps/web/src/components/decision-capture-form.tsx`
 
-- [ ] **Step 1: Page**
+- [x] **Step 1: Page**
 
 Create `apps/web/src/app/decisions/new/page.tsx`:
 
@@ -1184,7 +1184,7 @@ export default async function NewDecisionPage() {
 }
 ```
 
-- [ ] **Step 2: Form component with the live stake preview**
+- [x] **Step 2: Form component with the live stake preview**
 
 Create `apps/web/src/components/decision-capture-form.tsx`:
 
@@ -1369,13 +1369,13 @@ export function DecisionCaptureForm({ rating }: DecisionCaptureFormProps) {
 }
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/app/decisions apps/web/src/components/decision-capture-form.tsx
@@ -1390,7 +1390,7 @@ git commit -m "feat(web): add the decision capture + seal form with live stake p
 - Create: `apps/web/src/app/docket/page.tsx`
 - Create: `apps/web/src/components/docket-list.tsx`
 
-- [ ] **Step 1: Page**
+- [x] **Step 1: Page**
 
 Create `apps/web/src/app/docket/page.tsx`:
 
@@ -1418,7 +1418,7 @@ export default async function DocketPage() {
 }
 ```
 
-- [ ] **Step 2: List component**
+- [x] **Step 2: List component**
 
 Create `apps/web/src/components/docket-list.tsx`:
 
@@ -1488,13 +1488,13 @@ export function DocketList({ cards }: { cards: DocketCard[] }) {
 
 Note: the `85%` under the blur is a fixed placeholder, never the real value — the `docket` view deliberately excludes `confidence_pct` (see this plan's Architecture section), so there is no real number here to leak.
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/app/docket/page.tsx apps/web/src/components/docket-list.tsx
@@ -1511,7 +1511,7 @@ git commit -m "feat(web): add the Docket list (max 3 surfaced, extend-30-days ac
 - Create: `apps/web/src/components/grading-flow.tsx`
 - Create: `apps/web/src/app/docket/[id]/grade/page.tsx`
 
-- [ ] **Step 1: Server-to-server grading calls**
+- [x] **Step 1: Server-to-server grading calls**
 
 Create `apps/web/src/lib/grading.ts`:
 
@@ -1568,7 +1568,7 @@ export async function submitGradeRevision(decisionId: string, input: GradeInput)
 }
 ```
 
-- [ ] **Step 2: Blind Spot card**
+- [x] **Step 2: Blind Spot card**
 
 Create `apps/web/src/components/blind-spot-card.tsx`:
 
@@ -1620,7 +1620,7 @@ export function BlindSpotCard({ confidencePct, bucket, delta }: BlindSpotCardPro
 }
 ```
 
-- [ ] **Step 3: The grading flow (entry → blind → reveal)**
+- [x] **Step 3: The grading flow (entry → blind → reveal)**
 
 Create `apps/web/src/components/grading-flow.tsx`:
 
@@ -1845,7 +1845,7 @@ export function GradingFlow({ decision, calibration }: GradingFlowProps) {
 
 Note: "Revise my grade" simply returns to the `blind` step, which now calls `submitGradeRevision` instead of `submitGrade` on the next reveal — handled by tracking that a result already exists (`step === "revised"` after the revision completes) rather than re-deriving revise-vs-grade from scratch. `handleRevise` is wired to the same submit button by checking whether `result` is already set before `handleSubmit` — for clarity, the simplest correct fix is: change the "blind" step's submit button's `onClick` to call `result ? handleRevise : handleSubmit`.
 
-- [ ] **Step 4: Fix the submit handler to route to revision after a first reveal**
+- [x] **Step 4: Fix the submit handler to route to revision after a first reveal**
 
 In `grading-flow.tsx`, change the blind step's submit button:
 
@@ -1859,7 +1859,7 @@ In `grading-flow.tsx`, change the blind step's submit button:
         </button>
 ```
 
-- [ ] **Step 5: Page wiring**
+- [x] **Step 5: Page wiring**
 
 Create `apps/web/src/app/docket/[id]/grade/page.tsx`:
 
@@ -1888,13 +1888,13 @@ export default async function GradeDecisionPage({ params }: { params: Promise<{ 
 }
 ```
 
-- [ ] **Step 6: Build**
+- [x] **Step 6: Build**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/lib/grading.ts apps/web/src/components/blind-spot-card.tsx apps/web/src/components/grading-flow.tsx apps/web/src/app/docket/[id]
@@ -1909,7 +1909,7 @@ git commit -m "feat(web): add the blind grading + reveal flow, wired to apps/api
 - Create: `apps/web/src/components/calibration-curve.tsx`
 - Modify: `apps/web/src/components/rating-badge.tsx`
 
-- [ ] **Step 1: Make `delta` optional on RatingBadge**
+- [x] **Step 1: Make `delta` optional on RatingBadge**
 
 In `apps/web/src/components/rating-badge.tsx`, change the props and the pill's render guard:
 
@@ -1959,7 +1959,7 @@ export function RatingBadge({ value, tier, delta, provisional }: RatingBadgeProp
 }
 ```
 
-- [ ] **Step 2: Calibration curve component**
+- [x] **Step 2: Calibration curve component**
 
 Create `apps/web/src/components/calibration-curve.tsx`:
 
@@ -2008,13 +2008,13 @@ export function CalibrationCurve({ buckets, gradedCount }: CalibrationCurveProps
 }
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 ```bash
 pnpm --filter web build
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/components/rating-badge.tsx apps/web/src/components/calibration-curve.tsx
@@ -2030,7 +2030,7 @@ git commit -m "feat(web): add calibration curve (with 10-grade ghost state) and 
 - Modify: `apps/web/src/components/today-view.tsx`
 - Modify: `apps/web/src/lib/mock-data.ts` — remove `MOCK_RATING` entirely (no longer needed by anything)
 
-- [ ] **Step 1: Remove the now-unused mock**
+- [x] **Step 1: Remove the now-unused mock**
 
 Replace the full contents of `apps/web/src/lib/mock-data.ts` with nothing meaningful left to keep — delete the file:
 
@@ -2038,7 +2038,7 @@ Replace the full contents of `apps/web/src/lib/mock-data.ts` with nothing meanin
 git rm apps/web/src/lib/mock-data.ts
 ```
 
-- [ ] **Step 2: Update `page.tsx`**
+- [x] **Step 2: Update `page.tsx`**
 
 In `apps/web/src/app/page.tsx`, replace the `MOCK_RATING` import and usage:
 
@@ -2088,7 +2088,7 @@ export default async function Home() {
 }
 ```
 
-- [ ] **Step 3: Update `today-view.tsx`**
+- [x] **Step 3: Update `today-view.tsx`**
 
 In `apps/web/src/components/today-view.tsx`:
 
@@ -2162,7 +2162,7 @@ export function TodayView({
         </nav>
 ```
 
-- [ ] **Step 4: Build and run the full test suite**
+- [x] **Step 4: Build and run the full test suite**
 
 ```bash
 pnpm --filter web build
@@ -2171,7 +2171,7 @@ pnpm --filter web exec vitest run
 
 Expected: clean build, all tests pass (no test referenced `MOCK_RATING`, so nothing breaks).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/app/page.tsx apps/web/src/components/today-view.tsx
@@ -2187,7 +2187,7 @@ backed by real persistence."
 
 **Files:** none (verification only)
 
-- [ ] **Step 1: Run every automated check**
+- [x] **Step 1: Run every automated check**
 
 ```bash
 pnpm -r build
@@ -2196,25 +2196,25 @@ pnpm -r test
 
 Expected: all green, including the new `decision-validation.test.ts`, `grading.e2e-spec.ts` (requires local Supabase running).
 
-- [ ] **Step 2: Manual smoke test with both servers running**
+- [x] **Step 2: Manual smoke test with both servers running**
 
 Terminal 1: `pnpm --filter api start:dev`
 Terminal 2: `pnpm --filter web dev`
 
 Since driving Server Actions requires a real browser session (same PKCE limitation documented for M1/M2), verify the underlying data path with a throwaway script mirroring the exact operations (create+seal a decision with a past `review_due_date` so it's immediately due, confirm it appears on `/docket` conceptually via the `docket` view query, call `POST /decisions/:id/grade` with a real session token, confirm `decision_reviews`/`rating_state`/`rating_history` all land correctly and `decision_entries.status` flips to `reviewed`) — matching M2's Task 14 verification approach.
 
-- [ ] **Step 3: Update the master plan's tracker**
+- [x] **Step 3: Update the master plan's tracker**
 
 In `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, check off Milestone 3's tracker line and its brief section's two step-0 checkboxes, and add an "M3 Completion Notes" subsection (matching M0/M1/M2's style) documenting:
 - The two new Postgres functions and why the math still lives only in `@proof-os/shared`.
 - The Blind Spot card's confidence-bucket approximation (vs. the canonical topic-based copy, which needs categorization that doesn't exist until an AI-driven milestone).
 - Any real bugs found during this milestone's live verification (update this list once the work is actually done — do not invent bugs that didn't happen).
 
-- [ ] **Step 4: Update `CLAUDE.md` / `AGENTS.md`**
+- [x] **Step 4: Update `CLAUDE.md` / `AGENTS.md`**
 
 Move Milestone 3 from "What's Remaining" into "Progress", following the exact style already established for M0/M1/M2.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-07-05-proof-os-mlp.md CLAUDE.md AGENTS.md
