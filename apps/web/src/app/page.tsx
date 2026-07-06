@@ -15,7 +15,12 @@ export default async function Home() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase.from("users").select("timezone").eq("id", user.id).single();
+  const { data: profile } = await supabase
+    .from("users")
+    .select("timezone, onboarding_completed_at")
+    .eq("id", user.id)
+    .single();
+  if (!profile?.onboarding_completed_at) redirect("/onboarding");
   const timezone = profile?.timezone ?? "UTC";
   const todayKey = todayKeyInTimezone(timezone);
 
