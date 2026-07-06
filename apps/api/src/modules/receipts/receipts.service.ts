@@ -196,13 +196,25 @@ export class ReceiptsService {
     sourceId: string,
     evidenceRef: { type: string; id: string },
   ): Promise<boolean> {
+    // supabase-js's `.contains()` serializes a *JS array* argument using
+    // Postgres native-array literal syntax (`{el1,el2}`), which is correct
+    // for `text[]`/`int[]` columns but wrong for a `jsonb` column storing a
+    // JSON array -- `[evidenceRef].join(',')` would stringify the object via
+    // `.toString()` into the literal text "[object Object]", which Postgres
+    // then rejects as invalid JSON (error 22P02). Passing the value as an
+    // already-serialized JSON *string* instead hits `.contains()`'s string
+    // branch, which passes it through untouched and produces valid `cs.`
+    // JSON-containment syntax. Confirmed against the live local Supabase
+    // instance that the array form errors and is silently swallowed here
+    // (leaving `alreadyFiredFor` always returning false), while this string
+    // form works.
     const { data } = await this.supabase.client
       .from('receipts')
       .select('id')
       .eq('user_id', userId)
       .eq('source_type', sourceType)
       .eq('source_id', sourceId)
-      .contains('evidence_refs', [evidenceRef])
+      .contains('evidence_refs', JSON.stringify([evidenceRef]))
       .limit(1);
     return (data?.length ?? 0) > 0;
   }
