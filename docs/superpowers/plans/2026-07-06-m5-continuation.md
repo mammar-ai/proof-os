@@ -1959,7 +1959,7 @@ git commit -m "feat(web): require a domain on manual decision capture, feeding t
 
 **Context:** Read `apps/web/src/components/domain-breakdown.tsx`'s current permanently-locked ghost state in full first. `getCalibration()` in `apps/web/src/lib/actions/decisions.ts` already shows the exact pattern for reading a view (`decision_calibration`) — `getDomainBreakdown()` follows the same shape against the new `decision_calibration_by_domain` view from Task 6.
 
-- [ ] **Step 1: Add `getDomainBreakdown`**
+- [x] **Step 1: Add `getDomainBreakdown`**
 
 Modify `apps/web/src/lib/actions/decisions.ts` — add near `getCalibration`:
 
@@ -1990,7 +1990,7 @@ export async function getDomainBreakdown(): Promise<DomainCalibration[]> {
 }
 ```
 
-- [ ] **Step 2: Render real data in `DomainBreakdown`**
+- [x] **Step 2: Render real data in `DomainBreakdown`**
 
 Modify `apps/web/src/components/domain-breakdown.tsx`:
 
@@ -2076,7 +2076,7 @@ export function DomainBreakdown({ gradedCount, unlockedEverything, breakdown }: 
 }
 ```
 
-- [ ] **Step 3: Wire the new data fetch into the Judgment page**
+- [x] **Step 3: Wire the new data fetch into the Judgment page**
 
 Modify `apps/web/src/app/judgment/page.tsx`:
 
@@ -2137,7 +2137,7 @@ export default async function JudgmentPage() {
 }
 ```
 
-- [ ] **Step 4: Write a live e2e test proving the breakdown actually unlocks**
+- [x] **Step 4: Write a live e2e test proving the breakdown actually unlocks**
 
 Create `apps/api/test/domain-breakdown.e2e-spec.ts` — this exercises the view directly via the service-role admin client (matching this project's convention of proving schema/view behavior live rather than only reasoning about SQL text):
 
@@ -2247,17 +2247,17 @@ describe('decision_calibration_by_domain (e2e, live local Supabase)', () => {
 });
 ```
 
-- [ ] **Step 5: Run it to verify it passes**
+- [x] **Step 5: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- domain-breakdown.e2e-spec`
 Expected: PASS.
 
-- [ ] **Step 6: Run the full workspace suite and build**
+- [x] **Step 6: Run the full workspace suite and build**
 
 Run: `pnpm -r build && pnpm -r test`
 Expected: both clean.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/lib/actions/decisions.ts apps/web/src/components/domain-breakdown.tsx apps/web/src/app/judgment/page.tsx apps/api/test/domain-breakdown.e2e-spec.ts

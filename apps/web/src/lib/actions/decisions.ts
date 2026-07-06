@@ -249,6 +249,31 @@ export async function getCalibration(): Promise<CalibrationBucket[]> {
   }));
 }
 
+export interface DomainCalibration {
+  domain: string;
+  n: number;
+  hitRate: number;
+  avgConfidence: number;
+}
+
+export async function getDomainBreakdown(): Promise<DomainCalibration[]> {
+  const { supabase, user } = await requireUser();
+  if (!user) return [];
+
+  const { data } = await supabase
+    .from("decision_calibration_by_domain")
+    .select("domain, n, hit_rate, avg_confidence")
+    .eq("user_id", user.id)
+    .order("n", { ascending: false });
+
+  return (data ?? []).map((d) => ({
+    domain: d.domain,
+    n: d.n,
+    hitRate: Number(d.hit_rate),
+    avgConfidence: Number(d.avg_confidence),
+  }));
+}
+
 export interface RatingHistoryPoint {
   createdAt: string;
   brier: number;

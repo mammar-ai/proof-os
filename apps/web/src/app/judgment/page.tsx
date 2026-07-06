@@ -5,6 +5,7 @@ import {
   getCalibration,
   getRatingHistory,
   getCalibrationUnlockProgress,
+  getDomainBreakdown,
 } from "@/lib/actions/decisions";
 import { RatingBadge } from "@/components/rating-badge";
 import { CalibrationCurve } from "@/components/calibration-curve";
@@ -25,11 +26,12 @@ export default async function JudgmentPage() {
     .single();
   const unlockedEverything = !!profile?.unlocked_everything_at;
 
-  const [rating, calibration, unlockProgress, history] = await Promise.all([
+  const [rating, calibration, unlockProgress, history, domainBreakdown] = await Promise.all([
     getRatingCurrent(),
     getCalibration(),
     getCalibrationUnlockProgress(),
     getRatingHistory(),
+    getDomainBreakdown(),
   ]);
 
   return (
@@ -42,7 +44,11 @@ export default async function JudgmentPage() {
         unlockedEverything={unlockedEverything}
       />
       <BrierTrendline history={history} unlockedEverything={unlockedEverything} />
-      <DomainBreakdown gradedCount={rating?.gradedCount ?? 0} unlockedEverything={unlockedEverything} />
+      <DomainBreakdown
+        gradedCount={rating?.gradedCount ?? 0}
+        unlockedEverything={unlockedEverything}
+        breakdown={domainBreakdown}
+      />
     </main>
   );
 }
