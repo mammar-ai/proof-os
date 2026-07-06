@@ -14,6 +14,8 @@ import { ProviderConfigController } from './modules/ai/provider-config.controlle
 import { ProviderConfigService } from './modules/ai/provider-config.service';
 import { ChecklistDraftController } from './modules/ai/checklist-draft.controller';
 import { ChecklistDraftService } from './modules/ai/checklist-draft.service';
+import { ReceiptsController } from './modules/receipts/receipts.controller';
+import { ReceiptsService } from './modules/receipts/receipts.service';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true })],
@@ -25,6 +27,7 @@ import { ChecklistDraftService } from './modules/ai/checklist-draft.service';
     GradingController,
     ProviderConfigController,
     ChecklistDraftController,
+    ReceiptsController,
   ],
   providers: [
     AppService,
@@ -34,6 +37,7 @@ import { ChecklistDraftService } from './modules/ai/checklist-draft.service';
     EncryptionService,
     ProviderConfigService,
     ChecklistDraftService,
+    ReceiptsService,
   ],
 })
 export class AppModule {}
