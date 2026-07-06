@@ -226,4 +226,25 @@ describe('Notifications (e2e, live local Supabase)', () => {
     const { data: rowsAfter } = await admin.from('notification_outbox').select('id').eq('user_id', userId);
     expect(rowsAfter).toHaveLength(1);
   });
+
+  it('sends a sparse-month Monthly Proof Report when a user has no graded decisions', async () => {
+    const timezone = 'UTC';
+    const userId = await createTestUser(admin, `notif-g-${Date.now()}@example.com`);
+    createdUserIds.push(userId);
+    await admin.from('users').update({ timezone }).eq('id', userId);
+
+    // Calls the producer directly rather than going through runForUser's own
+    // "is today the 1st" gate -- this test only makes sense to assert for
+    // real on the 1st, so it exercises produceMonthlyProofReport
+    // deterministically regardless of what day it actually is when the test
+    // runs. It's a plain (non-underscored, non-`private`) method precisely
+    // so tests can call it directly without an `as unknown` cast.
+    await service.produceMonthlyProofReport(userId, timezone);
+
+    const { data: rows } = await admin.from('notification_outbox').select('*').eq('user_id', userId);
+    expect(rows).toHaveLength(1);
+    expect(rows![0].template_key).toBe('monthly_proof_report');
+    expect(rows![0].channel).toBe('email');
+    expect(rows![0].payload.sparse).toBe(true);
+  });
 });

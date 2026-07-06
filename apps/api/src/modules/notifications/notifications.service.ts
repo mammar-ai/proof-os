@@ -77,6 +77,18 @@ export class NotificationsService {
     // pushes").
     await this.produceComebackProtocol(userId, timezone, settings.muted_templates);
 
+    // Monthly Proof Report: a monthly, not daily, cadence -- deduped via its
+    // own alreadySentSince check inside the producer, so it also runs
+    // ungated by the daily budget below (same reasoning as Comeback Protocol
+    // above: it only ever fires once, on the 1st, and doesn't compete with a
+    // same-day producer in practice).
+    if (
+      todayKeyInTimezone(timezone).endsWith('-01') &&
+      !settings.muted_templates.includes('monthly_proof_report')
+    ) {
+      await this.produceMonthlyProofReport(userId, timezone);
+    }
+
     if (await this.hasBudgetForToday(userId, timezone)) return; // already has a row for "today" -- budget spent
 
     const weekdayShort = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(now);
@@ -290,6 +302,53 @@ export class NotificationsService {
         userId,
       );
     }
+  }
+
+  /**
+   * Fires once, on the 1st of the month, for every user (not gated by
+   * absence). Number-first subject in the real template; a sparse-month
+   * variant when there isn't enough graded data for an honest number.
+   * Deliberately not `private` (just excluded from the public producer-chain
+   * surface by convention) so the e2e test can call it directly and exercise
+   * this deterministically regardless of what day it actually is when the
+   * test runs, rather than only via runForUser's own "is today the 1st" gate.
+   */
+  async produceMonthlyProofReport(userId: string, timezone: string): Promise<void> {
+    if (await this.alreadySentSince('monthly_proof_report', userId, 27)) return;
+
+    const today = todayKeyInTimezone(timezone);
+    const monthStart = today.slice(0, 8) + '01';
+    const prevMonthEnd = new Date(monthStart);
+    prevMonthEnd.setUTCDate(prevMonthEnd.getUTCDate() - 1);
+    const prevMonthStart = prevMonthEnd.toISOString().slice(0, 8) + '01';
+    const prevMonthEndKey = prevMonthEnd.toISOString().slice(0, 10);
+
+    const { count: gradedCount } = await this.supabase.client
+      .from('decision_reviews')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('reviewed_at', prevMonthStart)
+      .lte('reviewed_at', prevMonthEndKey);
+
+    const { data: rating } = await this.supabase.client
+      .from('rating_current')
+      .select('rating')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    const SPARSE_THRESHOLD = 1;
+    const sparse = (gradedCount ?? 0) < SPARSE_THRESHOLD;
+
+    await this.insert(
+      userId,
+      'email',
+      'monthly_proof_report',
+      sparse
+        ? { sparse: true, why: 'Not enough graded decisions last month for an honest number.' }
+        : { sparse: false, gradedCount, rating: rating?.rating ?? null, why: "Last month's ledger." },
+      'user_streak',
+      userId,
+    );
   }
 
   /** True if this exact template has already fired for this user within the last `withinDays` days -- prevents re-sending the same Comeback stage repeatedly for one absence episode. */

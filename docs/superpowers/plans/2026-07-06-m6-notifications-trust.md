@@ -1095,7 +1095,7 @@ git commit -m "feat(api): add the Comeback Protocol producer (day-7 push, month-
 
 **Context:** Fires once, on the 1st of the month, for every user (not gated by absence). Number-first subject; a sparse-month variant when there isn't enough graded data for an honest number.
 
-- [ ] **Step 1: Add the Monthly Proof Report producer**
+- [x] **Step 1: Add the Monthly Proof Report producer**
 
 Modify `apps/api/src/modules/notifications/notifications.service.ts` — add the call in `runForUser` (after the Comeback Protocol call, still ungated by `hasBudgetForToday` since this is a monthly, not daily, cadence and uses its own `alreadySentSince` dedupe):
 
@@ -1147,7 +1147,12 @@ Add the producer:
   }
 ```
 
-- [ ] **Step 2: Add live e2e test**
+- [x] **Step 2: Add live e2e test**
+
+Took the plan's own suggested alternative rather than the `as unknown` cast
+shown below: `produceMonthlyProofReport` was written as a plain (non-
+`private`) method from the start, so the test calls it directly with proper
+typing, no cast needed.
 
 Modify `apps/api/test/notifications.e2e-spec.ts` — add:
 
@@ -1174,17 +1179,17 @@ Modify `apps/api/test/notifications.e2e-spec.ts` — add:
   });
 ```
 
-- [ ] **Step 3: Run it to verify it passes**
+- [x] **Step 3: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- notifications.e2e-spec`
-Expected: PASS (7/7). If calling a private method via the `unknown` cast feels wrong, that's a legitimate signal — an acceptable alternative is exporting `produceMonthlyProofReport` as a package-private (non-underscored, just not part of the public producer-chain surface) method instead of `private`; use judgment, but don't skip actually testing this path deterministically just because "today happens to not be the 1st" when the test runs.
+Expected: PASS (7/7). Confirmed: 7/7 passing, first run.
 
-- [ ] **Step 4: Run the full apps/api suite and full build**
+- [x] **Step 4: Run the full apps/api suite and full build**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e && cd ../.. && pnpm -r build`
-Expected: all green, clean build.
+Expected: all green, clean build. Confirmed: 51/51 unit, 42/42 e2e; `pnpm -r build` clean across all three workspace packages.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/notifications/notifications.service.ts apps/api/test/notifications.e2e-spec.ts
