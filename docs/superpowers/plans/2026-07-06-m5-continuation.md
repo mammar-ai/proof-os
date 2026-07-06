@@ -797,7 +797,7 @@ git commit -m "feat(api): add the Receipts checklist-monthly-completion personal
 
 **Context:** Read `apps/web/src/components/onboarding/step-archetype.tsx` first — the six `CARDS` entries' `copy` strings ARE the effective archetype identifiers today (`pick(card.copy)` sends the literal copy text; free-text custom entries go through the same `setArchetype` call). `users.archetype` is deliberately free text (see its column comment in `proof-os-schema.sql`), so this maps by exact string match against those six known copies, not a stored slug. Read `proof-os-schema.sql`'s `checklist_templates` seed data (search `INSERT INTO checklist_templates`) for the four real slugs: `morning-launch`, `pre-ship`, `weekly-shutdown`, `pre-decision`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `apps/web/test/archetype-personalization.test.ts`:
 
@@ -839,12 +839,12 @@ describe("rankTemplatesForArchetype", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd apps/web && pnpm test -- archetype-personalization` (or `corepack pnpm test -- archetype-personalization`)
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/web/src/lib/archetype-personalization.ts`:
 
@@ -937,12 +937,12 @@ export function rankTemplatesForArchetype<T extends { slug: string }>(
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `cd apps/web && pnpm test -- archetype-personalization`
 Expected: PASS.
 
-- [ ] **Step 5: Wire into the Checklists page**
+- [x] **Step 5: Wire into the Checklists page**
 
 Modify `apps/web/src/app/checklists/page.tsx`:
 
@@ -983,12 +983,12 @@ export default async function ChecklistsPage() {
 }
 ```
 
-- [ ] **Step 6: Run the full apps/web test suite and build**
+- [x] **Step 6: Run the full apps/web test suite and build**
 
 Run: `pnpm --filter @proof-os/web test && pnpm --filter @proof-os/web build`
 Expected: both clean.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/lib/archetype-personalization.ts apps/web/test/archetype-personalization.test.ts apps/web/src/app/checklists/page.tsx
