@@ -43,10 +43,15 @@ git push -u origin main
 1. In the Render dashboard: New → Blueprint, connect the GitHub repo pushed
    in step 1. Render reads `render.yaml` from the repo root automatically.
 2. When prompted for the env vars marked `sync: false` in `render.yaml`,
-   fill in the 5 Supabase values from step 2, plus:
+   fill in the 4 Supabase values from step 2, plus:
    - `WEB_ORIGIN` — your Vercel URL from step 2 (e.g. `https://proof-os.vercel.app`,
      no trailing slash). This is what apps/api's CORS config (`configure-app.ts`)
      allows.
+   - `PROVIDER_KEY_ENCRYPTION_KEY` — a 32-byte AES-256-GCM key, base64-encoded
+     (generate one with `openssl rand -base64 32`; this encrypts users' BYOK
+     provider keys at rest — see `EncryptionService`). Losing/rotating this
+     after users have connected a provider will make existing encrypted keys
+     unreadable.
 3. Deploy. Confirm `https://<your-service>.onrender.com/health` returns
    `{"status":"ok"}` once the build finishes.
 4. Free tier note: the service spins down after ~15 minutes of no traffic;
@@ -78,5 +83,6 @@ git push -u origin main
   link arrives and completing it lands you on `/onboarding` (fresh account)
   or `/` (existing account).
 - If the callback silently fails or bounces to the wrong place, the first
-  thing to check is step 2.5 (redirect URLs) — this is the single most
-  likely misconfiguration, and the one that has bitten this project before.
+  thing to check is item 5 under section 2 above (Redirect URLs) — this is
+  the single most likely misconfiguration, and the one that has bitten this
+  project before.
