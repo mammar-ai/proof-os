@@ -707,7 +707,7 @@ git commit -m "feat(web): redesign the login page to match the WOW-factor visual
 
 A modal `<dialog>` opened via `.showModal()` gets, natively, from the browser: an implicit ARIA `role="dialog"` (do **not** also add an explicit `role="dialog"` attribute — it would be a redundant role on top of the element's own implicit one, which `eslint-plugin-jsx-a11y`'s `no-redundant-roles` rule flags), a focus trap (Tab/Shift+Tab cycle within it automatically), focus returning to whatever was focused before on close, `inert`-ing of the rest of the document while open, and an Escape key that fires a cancel event by default. That last one needs an explicit handler — left alone, Escape would close the dialog *without* going through `dismiss()`, silently skipping the acknowledge call and violating the "only advance on confirmed success" contract this component already depends on.
 
-- [ ] **Step 1: Replace the component**
+- [x] **Step 1: Replace the component**
 
 Modify `apps/web/src/components/receipt-moment.tsx`:
 
@@ -808,7 +808,9 @@ This project has an already-documented, standing limitation: no browser or brows
 
 Also run `pnpm -r test` to confirm nothing in the existing Receipts test suites (`apps/api/test/receipts.e2e-spec.ts`) broke — none of them render this component, so this is a sanity check rather than a direct regression test for this change.
 
-- [ ] **Step 3: Commit**
+**Left unchecked deliberately:** `pnpm -r test` was run (98/98 passing workspace-wide, including `apps/api/test/receipts.e2e-spec.ts`) and `pnpm -r build` was clean, but the four click-through items (focus lands inside the dialog, Tab-trap, Escape routes through `dismiss()`, focus returns on close) require an actual browser and were not performed — no browser or browser-automation tool exists in this environment. This checkbox stays open until a human (or a future session with browser access) completes that walkthrough.
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/src/components/receipt-moment.tsx
