@@ -2272,16 +2272,16 @@ git commit -m "feat(web): render the real per-domain calibration breakdown past 
 - Modify: `CLAUDE.md`, `AGENTS.md`
 - Modify: `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`
 
-- [ ] **Step 1: Full workspace verification**
+- [x] **Step 1: Full workspace verification**
 
 Run: `pnpm -r build && pnpm -r test`
 Expected: both clean, across every package.
 
-- [ ] **Step 2: Update the master plan**
+- [x] **Step 2: Update the master plan**
 
 In `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, add a "## M5 Continuation Completion Notes" section (matching the style of the existing completion-notes sections) covering: the four judgment calls this plan made explicit (trend-crossing's sustain interpretation, checklist completion-rate denominator, the archetype→template mapping's honest "no strong signal" case, the domain category set), the `alreadyFiredFor` kind-scoping fix and why it was needed now (not before), and the domain-immutability trigger decision. Note in the milestone tracker line that this closes out all five items from M5's "What's Remaining" list.
 
-- [ ] **Step 3: Update `CLAUDE.md` and `AGENTS.md`**
+- [x] **Step 3: Update `CLAUDE.md` and `AGENTS.md`**
 
 In both files (kept in sync):
 - Add a paragraph to the "Progress" section describing what shipped, referencing the master plan's new completion notes.
@@ -2289,7 +2289,7 @@ In both files (kept in sync):
 - Add a row for `docs/superpowers/plans/2026-07-06-m5-continuation.md` to the Document Map table.
 - Update the "Nine real bugs" (or whatever the current count is by the time this task runs — check the file first) list only if this work surfaced a genuinely new, live-system-discovered bug (the `alreadyFiredFor` kind-scoping gap was caught by design reasoning while writing this plan, before it ever shipped incorrectly — matching M3's "caught before it shipped by recognizing the pattern" precedent, not the "Nine real bugs" list's "found by testing against the live systems" framing; use judgment consistent with how M7's four findings were kept separate from that list for the same reason, and state the reasoning explicitly either way).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add CLAUDE.md AGENTS.md docs/superpowers/plans/2026-07-05-proof-os-mlp.md docs/superpowers/plans/2026-07-06-m5-continuation.md
