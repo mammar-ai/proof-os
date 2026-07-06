@@ -56,7 +56,7 @@ async function requireUser() {
   return { supabase, user };
 }
 
-async function userTimezone(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string> {
+export async function userTimezone(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string> {
   const { data } = await supabase.from("users").select("timezone").eq("id", userId).single();
   return data?.timezone ?? "UTC";
 }

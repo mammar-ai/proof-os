@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { todayKeyInTimezone } from "@/lib/day";
-import { resolveStakesTier } from "@/lib/decision-validation";
+import { validateDecisionCapture, resolveStakesTier } from "@/lib/decision-validation";
+import { userTimezone } from "@/lib/actions/decisions";
 import { microDecisionDueDate, resolveResumeStep, type OnboardingState, type OnboardingStep } from "@/lib/onboarding-validation";
 
 async function requireUser() {
@@ -12,6 +13,47 @@ async function requireUser() {
     data: { user },
   } = await supabase.auth.getUser();
   return { supabase, user };
+}
+
+interface LiveWireInsertParams {
+  decisionDate: string;
+  decisionSummary: string;
+  chosenOption: string;
+  expectedOutcome: string;
+  confidencePct: number;
+  reviewDueDate: string;
+  stakesTier: "standard" | "sprint";
+}
+
+/**
+ * The shared INSERT for both the One Live Wire decision and its 48-hour
+ * micro-decision sibling -- extracted so createLiveWireDecision and
+ * createMicroDecision can each do their own single auth/timezone round trip
+ * (see createMicroDecision's comment) without duplicating the insert itself.
+ */
+async function insertLiveWireDecision(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  params: LiveWireInsertParams,
+): Promise<{ ok: boolean; error?: string; id?: string }> {
+  const { data, error } = await supabase
+    .from("decision_entries")
+    .insert({
+      user_id: userId,
+      decision_date: params.decisionDate,
+      decision_summary: params.decisionSummary.trim(),
+      chosen_option: params.chosenOption.trim(),
+      expected_outcome: params.expectedOutcome.trim(),
+      confidence_pct: params.confidencePct,
+      review_due_date: params.reviewDueDate,
+      stakes_tier: params.stakesTier,
+      sealed_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: error?.message ?? "Failed." };
+
+  return { ok: true, id: data.id };
 }
 
 export async function setArchetype(archetype: string): Promise<{ ok: boolean; error?: string }> {
@@ -53,8 +95,7 @@ export async function createSeedDecision(
     return { ok: false, error: "Confidence must be between 0 and 100." };
   }
 
-  const { data: profile } = await supabase.from("users").select("timezone").eq("id", user.id).single();
-  const timezone = profile?.timezone ?? "UTC";
+  const timezone = await userTimezone(supabase, user.id);
   const today = todayKeyInTimezone(timezone);
 
   const { data, error } = await supabase
@@ -92,46 +133,67 @@ export async function createLiveWireDecision(
 ): Promise<{ ok: boolean; error?: string; id?: string }> {
   const { supabase, user } = await requireUser();
   if (!user) return { ok: false, error: "Not signed in." };
-  if (!input.decisionSummary.trim()) return { ok: false, error: "Describe the decision." };
-  if (!input.expectedOutcome.trim()) return { ok: false, error: "What do you expect to happen?" };
 
-  const { data: profile } = await supabase.from("users").select("timezone").eq("id", user.id).single();
-  const timezone = profile?.timezone ?? "UTC";
+  const check = validateDecisionCapture({
+    decisionSummary: input.decisionSummary,
+    expectedOutcome: input.expectedOutcome,
+    confidencePct: input.confidencePct,
+    reviewDueDate: input.reviewDueDate,
+  });
+  if (!check.ok) return { ok: false, error: check.error };
+
+  const timezone = await userTimezone(supabase, user.id);
   const today = todayKeyInTimezone(timezone);
   const stakesTier = resolveStakesTier(today, input.reviewDueDate);
 
-  const { data, error } = await supabase
-    .from("decision_entries")
-    .insert({
-      user_id: user.id,
-      decision_date: today,
-      decision_summary: input.decisionSummary.trim(),
-      chosen_option: input.chosenOption.trim(),
-      expected_outcome: input.expectedOutcome.trim(),
-      confidence_pct: input.confidencePct,
-      review_due_date: input.reviewDueDate,
-      stakes_tier: stakesTier,
-      sealed_at: new Date().toISOString(),
-    })
-    .select("id")
-    .single();
-  if (error || !data) return { ok: false, error: error?.message ?? "Failed." };
-
-  return { ok: true, id: data.id };
+  return insertLiveWireDecision(supabase, user.id, {
+    decisionDate: today,
+    decisionSummary: input.decisionSummary,
+    chosenOption: input.chosenOption,
+    expectedOutcome: input.expectedOutcome,
+    confidencePct: input.confidencePct,
+    reviewDueDate: input.reviewDueDate,
+    stakesTier,
+  });
 }
 
-/** The One Live Wire flow's 48-hour micro-decision, using the same action with a fixed due date. */
+/**
+ * The One Live Wire flow's 48-hour micro-decision. This used to delegate to
+ * createLiveWireDecision as a plain function call, which meant a single
+ * micro-decision creation ran requireUser() and the timezone SELECT twice
+ * (once here, once inside createLiveWireDecision). It now does its own single
+ * auth + timezone round trip and shares only the insert logic via
+ * insertLiveWireDecision.
+ */
 export async function createMicroDecision(
   input: Omit<LiveWireDecisionInput, "reviewDueDate">,
 ): Promise<{ ok: boolean; error?: string; id?: string }> {
   const { supabase, user } = await requireUser();
   if (!user) return { ok: false, error: "Not signed in." };
 
-  const { data: profile } = await supabase.from("users").select("timezone").eq("id", user.id).single();
-  const timezone = profile?.timezone ?? "UTC";
+  const timezone = await userTimezone(supabase, user.id);
   const today = todayKeyInTimezone(timezone);
+  const reviewDueDate = microDecisionDueDate(today);
 
-  return createLiveWireDecision({ ...input, reviewDueDate: microDecisionDueDate(today) });
+  const check = validateDecisionCapture({
+    decisionSummary: input.decisionSummary,
+    expectedOutcome: input.expectedOutcome,
+    confidencePct: input.confidencePct,
+    reviewDueDate,
+  });
+  if (!check.ok) return { ok: false, error: check.error };
+
+  const stakesTier = resolveStakesTier(today, reviewDueDate);
+
+  return insertLiveWireDecision(supabase, user.id, {
+    decisionDate: today,
+    decisionSummary: input.decisionSummary,
+    chosenOption: input.chosenOption,
+    expectedOutcome: input.expectedOutcome,
+    confidencePct: input.confidencePct,
+    reviewDueDate,
+    stakesTier,
+  });
 }
 
 export interface OnboardingReceipt {
@@ -146,8 +208,25 @@ export interface OnboardingReceipt {
   ringClosedToday: boolean;
 }
 
-/** The Receipt screen (experience doc S5.3, step 5): everything built, every line real. */
-export async function getOnboardingReceipt(): Promise<OnboardingReceipt> {
+export interface OnboardingReceiptIds {
+  seedDecisionId?: string;
+  liveWireDecisionId?: string;
+  microDecisionId?: string;
+  checklistId?: string;
+}
+
+/**
+ * The Receipt screen (experience doc S5.3, step 5): everything built, every
+ * line real. Matching by explicit id is exact; the stakes-tier/is_seed
+ * heuristic below is a fallback for when a caller doesn't have the id (there
+ * is no onboarding-navigation gating yet, and /decisions/new stays reachable
+ * for real use even once there is, so an unrelated real decision sealed
+ * elsewhere could otherwise be misattributed here). Task 6 (the onboarding
+ * step UI, not yet built) is responsible for threading the ids returned by
+ * createSeedDecision/createLiveWireDecision/createMicroDecision and the
+ * checklist-creation action through to this call.
+ */
+export async function getOnboardingReceipt(ids: OnboardingReceiptIds = {}): Promise<OnboardingReceipt> {
   const { supabase, user } = await requireUser();
   const empty: OnboardingReceipt = {
     ratingRounded: 1200,
@@ -170,21 +249,29 @@ export async function getOnboardingReceipt(): Promise<OnboardingReceipt> {
 
   const { data: decisions } = await supabase
     .from("decision_entries")
-    .select("decision_summary, review_due_date, stakes_tier, is_seed")
+    .select("id, decision_summary, review_due_date, stakes_tier, is_seed")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true });
 
-  const seed = decisions?.find((d) => d.is_seed) ?? null;
-  const liveWire = decisions?.find((d) => !d.is_seed && d.stakes_tier === "standard") ?? null;
-  const micro = decisions?.find((d) => !d.is_seed && d.stakes_tier === "sprint") ?? null;
+  const seed = ids.seedDecisionId
+    ? decisions?.find((d) => d.id === ids.seedDecisionId) ?? null
+    : decisions?.find((d) => d.is_seed) ?? null;
+  const liveWire = ids.liveWireDecisionId
+    ? decisions?.find((d) => d.id === ids.liveWireDecisionId) ?? null
+    : decisions?.find((d) => !d.is_seed && d.stakes_tier === "standard") ?? null;
+  const micro = ids.microDecisionId
+    ? decisions?.find((d) => d.id === ids.microDecisionId) ?? null
+    : decisions?.find((d) => !d.is_seed && d.stakes_tier === "sprint") ?? null;
 
   const { data: checklists } = await supabase
     .from("checklists")
     .select("id, name, checklist_items(content, is_killer_item)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true })
-    .limit(1);
-  const checklist = checklists?.[0] ?? null;
+    .limit(ids.checklistId ? 50 : 1);
+  const checklist = ids.checklistId
+    ? checklists?.find((c) => c.id === ids.checklistId) ?? null
+    : checklists?.[0] ?? null;
   const killer = checklist?.checklist_items.find((i) => i.is_killer_item) ?? null;
 
   return {
