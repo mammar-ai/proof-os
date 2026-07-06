@@ -57,7 +57,7 @@ proof-os/
 - [x] **M1 — Auth & Accounts**: Supabase auth, user settings, RLS verified by tests
 - [x] **M2 — Evidence Logging**: checklists/habits/metrics CRUD, the Ring + streak persistence, template library
 - [x] **M3 — Decision Journal & Judgment Rating**: capture, sealing, the Docket, blind grading, rating integration
-- [ ] **M4 — BYOK AI**: provider configs + key crypto, adapter, three AI flows, Week Card
+- [~] **M4 — BYOK AI**: provider configs + key crypto, adapter, three AI flows, Week Card — **partial by design**: infrastructure (encryption, all 5 adapters, verify-on-save) + checklist drafting are complete and live-tested; weekly review AI, decision capture AI, Week Card, and insight mining remain open — see the M4 brief and completion notes below
 - [ ] **M5 — Onboarding & Moments**: Verdict Zero flow, ghost states, Receipts rules engine
 - [ ] **M6 — Notifications & Trust**: outbox worker, Verdict Drops, comeback protocol, export/delete
 
@@ -812,15 +812,32 @@ Unlike M0–M2, this milestone did not surface a new, previously-unknown bug dur
 - The Docket view deliberately excludes `confidence_pct` (confirmed by the schema's own comment, written back in M0): the blurred numeral on a Docket card is a placeholder, not a blurred real value. The real value is fetched exactly once, when the grading flow is entered (`getDecisionForGrading`), and the client's own rendering choices — blur at entry, hide during blind grading, reveal after submission — create the blind experience without a second round trip.
 - `RatingBadge`'s `delta` prop is now optional: the persistent Today-screen badge shows standing only (no animated pill), while the Sealed Verdict reveal moment gets its own dedicated, richer animation in `grading-flow.tsx` (diff view, mono count-up, Blind Spot card) rather than reusing the compact badge.
 
-# Milestone 4 — BYOK AI & the Week Card (brief)
+# Milestone 4 — BYOK AI & the Week Card (brief) — infrastructure + checklist drafting complete; rest open
 
-**Detailed plan path:** `docs/superpowers/plans/2026-07-XX-m4-byok-ai.md`
+**Detailed plan:** `docs/superpowers/plans/2026-07-06-m4-byok-ai.md`
 
-- [ ] **Step 0: Author the detailed plan.**
-- [ ] Execute it.
+- [x] **Step 0: Author the detailed plan.**
+- [x] Execute it (partial scope — the plan itself states the reduction up front; see its header).
 
-**Scope:** per `proof-os-ai-architecture.md` — `ai_provider_configs` CRUD with AES-256-GCM encryption (key from `PROVIDER_KEY_ENCRYPTION_KEY`), verify-on-save test call, masked display; `LlmAdapter` interface + adapters (Anthropic, OpenAI, Google, OpenRouter/custom via OpenAI shape) with normalized `converse` (streaming) and `extract` (schema-constrained + zod post-validation + `RefusalError` handling); the three flows with manual fallbacks: AI decision capture (probe → structure → user confirms → seal), AI checklist drafting (confession → draft → must-edit-one → save), AI weekly review (interview → extraction → **Week Card** composition with ≥2-citation identity rule + hard-week variant → card wall). Weekly review completion earns +1 freeze.
-**Acceptance:** with a real key each flow completes on at least two providers; with no key every flow's form fallback works; transcripts persisted to `ai_review_sessions`; extraction failures degrade to the form with the draft preserved.
+**Original scope:** per `proof-os-ai-architecture.md` — `ai_provider_configs` CRUD with AES-256-GCM encryption (key from `PROVIDER_KEY_ENCRYPTION_KEY`), verify-on-save test call, masked display; `LlmAdapter` interface + adapters (Anthropic, OpenAI, Google, OpenRouter/custom via OpenAI shape) with normalized `converse` (streaming) and `extract` (schema-constrained + zod post-validation + `RefusalError` handling); the three flows with manual fallbacks: AI decision capture (probe → structure → user confirms → seal), AI checklist drafting (confession → draft → must-edit-one → save), AI weekly review (interview → extraction → **Week Card** composition with ≥2-citation identity rule + hard-week variant → card wall). Weekly review completion earns +1 freeze.
+
+**What's actually done:** `ai_provider_configs` full lifecycle (connect/verify-on-save/masked display/hard delete) from a real Settings screen; all 5 `LlmAdapter`s + factory; AES-256-GCM encryption service; checklist drafting end-to-end (single `extract()` call — no conversational pass needed for this flow — with one automatic repair re-prompt, zod post-validation, `ai_review_sessions` persistence, and a one-line connect prompt when no key is set). The Google/Gemini adapter is **live-verified** against the real API (a real key was available this session); the other four adapters are contract-tested against mocked `fetch` only.
+
+**What's still open (tracked here, not silently dropped):** the AI-conducted interview UX for weekly review and decision capture (both need real multi-turn `converse()` interviews — each a substantial UI investment); Week Card composition/rendering/export; scheduled insight mining (`ai_insights`, the ≥2-citation rules-layer gate, cron/queue infrastructure — comparable in size to M6's notification outbox, natural to pair with that work); true SSE token streaming (buffered/single-chunk delivery for now, which the architecture doc itself explicitly tolerates); prompt caching (explicitly non-critical per the architecture doc).
+**Acceptance (for the scope actually attempted):** a real key connects and is verified live; an invalid key is rejected without being persisted; a checklist draft round-trips through the real API, zod validation, and persistence; the no-key path degrades to a one-line connect prompt, never a wall. All met — see completion notes below. The original brief's full acceptance criteria ("each flow completes on at least two providers... with no key every flow's form fallback works") are **not** met, since two of three flows and the Week Card aren't built yet.
+
+## M4 Completion Notes (partial milestone — by design, see the plan header)
+
+**One real bug found and fixed by live testing, exactly matching every prior milestone's pattern:** Gemini's `responseSchema` is a restricted JSON Schema subset (an OpenAPI 3.0 Schema Object) and rejects the entire request with a 400 the instant it sees a keyword it doesn't recognize — `additionalProperties`, specifically, which the canonical checklist-draft JSON Schema uses (and which OpenAI's strict mode actually *requires*, so the shared schema was correctly left alone). Training data about "JSON Schema support" across providers is not reliable here — confirmed only by sending a real request and reading the real 400 body. Fixed by having `GeminiAdapter` recursively strip unsupported keywords before sending, isolated entirely inside the adapter rather than touching the schema every other provider depends on.
+
+**A genuinely useful side effect of the live test, not a bug:** the same live call's first real response marked 4 items `is_killer_item: true` instead of exactly 1 — a live demonstration of the exact gap `proof-os-ai-architecture.md` §4.2 warns about ("provider schema modes constrain shape, not semantics"). The zod defensive-validation layer caught it and the one-automatic-repair-reprompt mechanism produced a corrected draft on the next attempt. This is the design working as intended, proven against a real model's real behavior rather than assumed from the spec.
+
+**Verified live, twice:** once via the Jest e2e suite (connect real key / reject invalid key / full draft round-trip / no-key degradation — 4 tests against the actual Gemini API), and once via a standalone script mirroring the exact frontend flow end-to-end (connect → save a real checklist from a real draft → confirm persisted items). The second run also incidentally proved the security model at the database layer, not just in application code: a direct client-side `select('encrypted_key')` against `ai_provider_configs` returned `permission denied for table ai_provider_configs` — the column-level `REVOKE`/`GRANT` from the original schema authoring genuinely blocks it, it isn't just an application-layer convention.
+
+**Design decisions:**
+- `PROVIDER_KEY_ENCRYPTION_KEY` (a 32-byte key, base64, `apps/api/.env`) is the direct AES-256-GCM data-encryption key — a deliberate simplification of the architecture doc's KMS-wrapped design, matching this project's own original brief. A real KMS wrapping this key remains a pre-production hardening item, not something local dev needs.
+- Reads of `ai_provider_configs`' safe columns go straight from `apps/web` via RLS + the column-level grant (no `apps/api` round trip just to display connection status); all writes (which touch the ciphertext, and need a live verify call) go through `apps/api`.
+- `converse()` is buffered (one chunk + done) rather than token-streamed in this pass — the architecture doc explicitly tolerates this as a legitimate degraded mode for non-streaming endpoints, so upgrading to true SSE later is additive, not a breaking interface change.
 
 # Milestone 5 — Onboarding & Moments (brief)
 

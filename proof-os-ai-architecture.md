@@ -1,6 +1,6 @@
 # Proof OS — AI Architecture (BYOK Multi-Provider)
 
-**Status:** Approved for build — not yet implemented (scoped as Milestone 4; Milestones 0-3 are done, see `CLAUDE.md` / `AGENTS.md` for current progress).
+**Status:** Approved for build — **partially implemented** (Milestone 4; Milestones 0-3 are done). Live: §2/§3 (`ai_provider_configs` CRUD, AES-256-GCM encryption, verify-on-save), §4 (the `LlmAdapter` layer, all 5 providers — only Google/Gemini live-verified so far), §5.3 (checklist drafting, end to end). Not yet implemented: §5.1 (weekly review, including the Week Card artifact it composes), §5.2 (decision capture's AI variant), §6 (insight mining), true SSE streaming (§7). See `CLAUDE.md` / `AGENTS.md` for current progress and exactly what's left.
 **Companion documents:** `proof-os-prd.md` (scope, metrics, NFRs) · `proof-os-experience-design.md` (screen-level flows, copy, onboarding script) · `proof-os-schema.sql` (runnable schema; tables referenced below)
 **Stack:** NestJS backend · PostgreSQL via Supabase · Next.js frontend
 
