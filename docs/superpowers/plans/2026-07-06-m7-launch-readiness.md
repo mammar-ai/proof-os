@@ -241,7 +241,7 @@ git commit -m "chore(api): add Render.com deployment blueprint"
 
 **Context:** `apps/web` depends on `@proof-os/shared` (a workspace package that builds to CommonJS — see CLAUDE.md's M0 notes). Vercel's Next.js auto-detection assumes the Next app is at the repo root; here it's at `apps/web/`, and Vercel also needs to build `@proof-os/shared` *before* `apps/web`'s own `next build`, which its default zero-config build command won't do. A root `vercel.json` overrides install/build/output paths without needing to touch Vercel's dashboard "Root Directory" setting (which would otherwise also need overriding separately).
 
-- [ ] **Step 1: Write `vercel.json`**
+- [x] **Step 1: Write `vercel.json`**
 
 Create `vercel.json` at the repo root:
 
@@ -258,12 +258,12 @@ Create `vercel.json` at the repo root:
 
 Vercel auto-detects the `"packageManager": "pnpm@9.0.0"` field in the root `package.json` and activates Corepack itself, so (unlike Render) no explicit `corepack enable` is needed in the install command here.
 
-- [ ] **Step 2: Verify locally that the same build steps succeed**
+- [x] **Step 2: Verify locally that the same build steps succeed**
 
 Run: `pnpm --filter @proof-os/shared build && pnpm --filter @proof-os/web build`
 Expected: both build cleanly, producing `apps/web/.next`. This is exactly what Vercel's build container will run — proving it here is the closest local proxy to Vercel's own build environment.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add vercel.json

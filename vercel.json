@@ -1,0 +1,6 @@
+{
+  "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @proof-os/shared build && pnpm --filter @proof-os/web build",
+  "outputDirectory": "apps/web/.next"
+}
