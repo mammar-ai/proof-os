@@ -456,7 +456,7 @@ git commit -m "feat(api): add scheduled insight mining with a citation-verificat
 
 **Context:** Web Push subscriptions have 3 parts per browser: `endpoint`, `p256dh` key, `auth` key. This task stores them; Task 5 sends to them.
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 Create `supabase/migrations/0014_push_subscriptions.sql`:
 
@@ -489,16 +489,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON push_subscriptions TO authenticated;
 GRANT SELECT ON push_subscriptions TO service_role;
 ```
 
-- [ ] **Step 2: Apply it to the running local Supabase instance**
+- [x] **Step 2: Apply it to the running local Supabase instance**
 
 Run: `docker exec -i supabase_db_proof-os psql -U postgres -d postgres < supabase/migrations/0014_push_subscriptions.sql`
 Expected: `CREATE TABLE`, `CREATE INDEX`, `ALTER TABLE`, `CREATE POLICY`, `GRANT` (x2), no errors.
 
-- [ ] **Step 3: Fold into the canonical schema file**
+- [x] **Step 3: Fold into the canonical schema file**
 
 Add the same table/RLS/GRANT block to `proof-os-schema.sql`, placed near `notification_outbox` (find that table's definition and add this directly after it), matching this project's existing table-ordering convention (related tables grouped together).
 
-- [ ] **Step 4: Write the subscription controller**
+- [x] **Step 4: Write the subscription controller**
 
 Create `apps/api/src/modules/notifications/push-subscription.controller.ts`:
 
@@ -536,11 +536,11 @@ export class PushSubscriptionController {
 }
 ```
 
-- [ ] **Step 5: Wire into `app.module.ts`**
+- [x] **Step 5: Wire into `app.module.ts`**
 
 Modify `apps/api/src/app.module.ts` — add `PushSubscriptionController` to `controllers`.
 
-- [ ] **Step 6: Write the live e2e test**
+- [x] **Step 6: Write the live e2e test**
 
 Create `apps/api/test/push-subscription.e2e-spec.ts` (same pattern as prior specs):
 
@@ -564,12 +564,12 @@ Create `apps/api/test/push-subscription.e2e-spec.ts` (same pattern as prior spec
 
 (Full file: same imports/helpers as `account.e2e-spec.ts`.)
 
-- [ ] **Step 7: Run it to verify it passes**
+- [x] **Step 7: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- push-subscription.e2e-spec`
 Expected: PASS (1/1).
 
-- [ ] **Step 8: Write the service worker**
+- [x] **Step 8: Write the service worker**
 
 Create `apps/web/public/sw.js`:
 
@@ -590,7 +590,7 @@ self.addEventListener("notificationclick", (event) => {
 });
 ```
 
-- [ ] **Step 9: Write the web-side subscription action + opt-in component**
+- [x] **Step 9: Write the web-side subscription action + opt-in component**
 
 Create `apps/web/src/lib/actions/push-subscription.ts`:
 
@@ -671,16 +671,16 @@ export function PushOptIn({ vapidPublicKey }: { vapidPublicKey: string }) {
 }
 ```
 
-- [ ] **Step 10: Wire into Settings**
+- [x] **Step 10: Wire into Settings**
 
 Modify `apps/web/src/app/settings/page.tsx` — import `getVapidPublicKey` and render `<PushOptIn vapidPublicKey={await getVapidPublicKey()} />` alongside the existing mute toggles, matching the current layout.
 
-- [ ] **Step 11: Run the full workspace suite and build**
+- [x] **Step 11: Run the full workspace suite and build**
 
 Run: `pnpm -r build && pnpm -r test` and `cd apps/api && pnpm test:e2e`
 Expected: all clean.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add supabase/migrations/0014_push_subscriptions.sql proof-os-schema.sql apps/api/src/modules/notifications/push-subscription.controller.ts apps/api/src/app.module.ts apps/api/test/push-subscription.e2e-spec.ts apps/web/public/sw.js apps/web/src/lib/actions/push-subscription.ts apps/web/src/components/push-opt-in.tsx apps/web/src/app/settings/page.tsx

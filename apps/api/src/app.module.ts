@@ -27,6 +27,7 @@ import { ReceiptsService } from './modules/receipts/receipts.service';
 import { DispatcherService } from './modules/notifications/dispatcher.service';
 import { NotificationsService } from './modules/notifications/notifications.service';
 import { NotificationsController } from './modules/notifications/notifications.controller';
+import { PushSubscriptionController } from './modules/notifications/push-subscription.controller';
 import { NOTIFICATION_SENDER, ConsoleNotificationSender } from './modules/notifications/notification-sender';
 import { AccountController } from './modules/account/account.controller';
 import { AccountService } from './modules/account/account.service';
@@ -47,6 +48,7 @@ import { WeekCardService } from './modules/week-cards/week-card.service';
     DecisionCaptureInterviewController,
     ReceiptsController,
     NotificationsController,
+    PushSubscriptionController,
     AccountController,
     WeekCardController,
   ],

@@ -8,6 +8,8 @@ import { getProviderConfig } from "@/lib/actions/ai-provider";
 import { UnlocksSettings } from "@/components/unlocks-settings";
 import { getUnlockedEverything } from "@/lib/actions/unlocks";
 import { AccountDataSettings } from "@/components/account-data-settings";
+import { PushOptIn } from "@/components/push-opt-in";
+import { getVapidPublicKey } from "@/lib/actions/push-subscription";
 
 export default async function SettingsPage() {
   const supabase = await createClient();
@@ -31,6 +33,7 @@ export default async function SettingsPage() {
       <SettingsForm initial={settings} />
       <AiProviderSettings initial={providerConfig} />
       <UnlocksSettings initiallyUnlocked={unlockedEverything} />
+      <PushOptIn vapidPublicKey={await getVapidPublicKey()} />
       <AccountDataSettings />
       <Link href="/settings/constitution" className="text-sm text-ink-muted underline">
         The Integrity Constitution

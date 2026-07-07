@@ -1194,6 +1194,37 @@ CREATE TRIGGER trg_notification_outbox_updated_at
 
 
 -- ============================================================================
+-- PUSH SUBSCRIPTIONS (Web Push delivery targets)
+-- ============================================================================
+-- Real Web Push delivery (M4 continuation) needs somewhere to store each
+-- browser's subscription: the endpoint plus the two keys (p256dh, auth) the
+-- Web Push protocol requires. One user can have multiple subscriptions (one
+-- per device/browser). Written on opt-in; read by the Web Push sender.
+CREATE TABLE push_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth_key TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
+
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY push_subscriptions_owner_all ON push_subscriptions
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- Same two-role GRANT this project's schema requires on every table (RLS alone
+-- grants nothing). service_role needs SELECT, INSERT, UPDATE -- not SELECT only
+-- -- because the opt-in controller upserts through the SERVICE-ROLE client; a
+-- SELECT-only grant fails the upsert with Postgres 42501. DELETE is not granted
+-- (nothing deletes a subscription; the sender only reads and skips failed ones).
+GRANT SELECT, INSERT, UPDATE, DELETE ON push_subscriptions TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON push_subscriptions TO service_role;
+
+
+-- ============================================================================
 -- AI PROVIDER CONFIGS (BYOK — user's key, user's provider)
 -- ============================================================================
 -- One row per configured provider; one default per user (partial unique
