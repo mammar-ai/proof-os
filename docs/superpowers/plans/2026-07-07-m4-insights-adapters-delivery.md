@@ -699,12 +699,12 @@ git commit -m "feat: add push subscription storage and a browser opt-in flow (VA
 
 **Context:** Read `apps/api/src/modules/notifications/notification-sender.ts` (widened in Task 1) in full first. `web-push` and `resend` are new dependencies — add both.
 
-- [ ] **Step 1: Add the dependencies**
+- [x] **Step 1: Add the dependencies**
 
 Run: `cd apps/api && corepack pnpm add web-push resend`
 Expected: added to `apps/api/package.json`.
 
-- [ ] **Step 2: Write the Web Push sender**
+- [x] **Step 2: Write the Web Push sender**
 
 Create `apps/api/src/modules/notifications/web-push.sender.ts`:
 
@@ -758,7 +758,7 @@ export class WebPushSender {
 }
 ```
 
-- [ ] **Step 3: Write the Resend email sender**
+- [x] **Step 3: Write the Resend email sender**
 
 Create `apps/api/src/modules/notifications/resend-email.sender.ts`:
 
@@ -799,7 +799,7 @@ export class ResendEmailSender {
 }
 ```
 
-- [ ] **Step 4: Combine both behind `NotificationSender` and register**
+- [x] **Step 4: Combine both behind `NotificationSender` and register**
 
 Modify `apps/api/src/modules/notifications/notification-sender.ts` — add a combined real sender at the end of the file:
 
@@ -832,12 +832,12 @@ Modify `apps/api/src/app.module.ts` — swap the `NOTIFICATION_SENDER` provider 
 
 (Import `RealNotificationSender`/`WebPushSender`/`ResendEmailSender` at the top; remove the now-unused `ConsoleNotificationSender` import if nothing else references it — check first, since it may be worth keeping as a documented fallback for local dev without any env vars set. If keeping it, leave a comment explaining when a developer would want to swap back to it, e.g. local development without VAPID/Resend keys configured.)
 
-- [ ] **Step 5: Run the full workspace suite and build**
+- [x] **Step 5: Run the full workspace suite and build**
 
 Run: `pnpm -r build && pnpm -r test` and `cd apps/api && pnpm test:e2e`
 Expected: all clean — note that with no `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`RESEND_API_KEY` set in this local environment, `RealNotificationSender`'s calls will fail gracefully (return `{ ok: false, error }`) rather than throw, since `dispatchPending()`'s existing retry/backoff logic already handles a failed send correctly — confirm this by re-running `notifications.e2e-spec.ts` and checking it still passes (those tests only assert on `notification_outbox` row insertion by producers, not on successful delivery, so they should be unaffected either way, but verify rather than assume).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/package.json apps/api/src/modules/notifications/web-push.sender.ts apps/api/src/modules/notifications/resend-email.sender.ts apps/api/src/modules/notifications/notification-sender.ts apps/api/src/app.module.ts

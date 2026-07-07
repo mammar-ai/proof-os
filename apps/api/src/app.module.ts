@@ -28,7 +28,11 @@ import { DispatcherService } from './modules/notifications/dispatcher.service';
 import { NotificationsService } from './modules/notifications/notifications.service';
 import { NotificationsController } from './modules/notifications/notifications.controller';
 import { PushSubscriptionController } from './modules/notifications/push-subscription.controller';
-import { NOTIFICATION_SENDER, ConsoleNotificationSender } from './modules/notifications/notification-sender';
+// ConsoleNotificationSender remains exported from ./notification-sender for
+// local dev without VAPID/Resend keys -- swap it back in below if needed.
+import { NOTIFICATION_SENDER, RealNotificationSender } from './modules/notifications/notification-sender';
+import { WebPushSender } from './modules/notifications/web-push.sender';
+import { ResendEmailSender } from './modules/notifications/resend-email.sender';
 import { AccountController } from './modules/account/account.controller';
 import { AccountService } from './modules/account/account.service';
 import { WeekCardController } from './modules/week-cards/week-card.controller';
@@ -68,7 +72,9 @@ import { WeekCardService } from './modules/week-cards/week-card.service';
     ReceiptsService,
     DispatcherService,
     NotificationsService,
-    { provide: NOTIFICATION_SENDER, useClass: ConsoleNotificationSender },
+    WebPushSender,
+    ResendEmailSender,
+    { provide: NOTIFICATION_SENDER, useClass: RealNotificationSender },
     AccountService,
     WeekCardService,
   ],
