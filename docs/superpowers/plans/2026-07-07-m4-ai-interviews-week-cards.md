@@ -1407,7 +1407,7 @@ git commit -m "feat: add the AI-conducted decision capture interview, ending in 
 
 **Context:** Read `proof-os-schema.sql`'s `week_cards` table definition again (reproduced in this plan's header research) before writing — `evidence` is JSONB, `receipt_quote`/`identity_sentence` are TEXT, `variant` is `'standard'|'hard_week'`.
 
-- [ ] **Step 1: Write the composition service**
+- [x] **Step 1: Write the composition service**
 
 Create `apps/api/src/modules/week-cards/week-card.service.ts`:
 
@@ -1503,7 +1503,7 @@ export class WeekCardService {
 }
 ```
 
-- [ ] **Step 2: Write the controller**
+- [x] **Step 2: Write the controller**
 
 Create `apps/api/src/modules/week-cards/week-card.controller.ts`:
 
@@ -1526,11 +1526,11 @@ export class WeekCardController {
 }
 ```
 
-- [ ] **Step 3: Wire into `app.module.ts`**
+- [x] **Step 3: Wire into `app.module.ts`**
 
 Modify `apps/api/src/app.module.ts` — add `WeekCardController` to `controllers`, `WeekCardService` to `providers`.
 
-- [ ] **Step 4: Write the live e2e test**
+- [x] **Step 4: Write the live e2e test**
 
 Create `apps/api/test/week-card.e2e-spec.ts` (same `createSignedInUser`/imports pattern as `weekly-review.e2e-spec.ts`):
 
@@ -1593,17 +1593,17 @@ Create `apps/api/test/week-card.e2e-spec.ts` (same `createSignedInUser`/imports 
   });
 ```
 
-- [ ] **Step 5: Run it to verify it passes**
+- [x] **Step 5: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- week-card.e2e-spec`
 Expected: PASS (2/2).
 
-- [ ] **Step 6: Run the full apps/api suite**
+- [x] **Step 6: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all green.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/modules/week-cards apps/api/src/app.module.ts apps/api/test/week-card.e2e-spec.ts

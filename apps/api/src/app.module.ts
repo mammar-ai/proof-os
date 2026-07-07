@@ -29,6 +29,8 @@ import { NotificationsController } from './modules/notifications/notifications.c
 import { NOTIFICATION_SENDER, ConsoleNotificationSender } from './modules/notifications/notification-sender';
 import { AccountController } from './modules/account/account.controller';
 import { AccountService } from './modules/account/account.service';
+import { WeekCardController } from './modules/week-cards/week-card.controller';
+import { WeekCardService } from './modules/week-cards/week-card.service';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), ScheduleModule.forRoot()],
@@ -45,6 +47,7 @@ import { AccountService } from './modules/account/account.service';
     ReceiptsController,
     NotificationsController,
     AccountController,
+    WeekCardController,
   ],
   providers: [
     AppService,
@@ -63,6 +66,7 @@ import { AccountService } from './modules/account/account.service';
     NotificationsService,
     { provide: NOTIFICATION_SENDER, useClass: ConsoleNotificationSender },
     AccountService,
+    WeekCardService,
   ],
 })
 export class AppModule {}
