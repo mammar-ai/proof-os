@@ -50,7 +50,14 @@ describe('Notifications (e2e, live local Supabase)', () => {
     await admin.from('users').update({ timezone }).eq('id', userId);
 
     const { isoWeekday, time } = nowInTimezone(timezone);
-    await admin.from('user_settings').update({ verdict_drop_dow: isoWeekday, verdict_drop_time: time }).eq('user_id', userId);
+    // quiet_hours_start === quiet_hours_end means "never quiet" (see
+    // isWithinQuietHours) -- pin it so this positive assertion is independent
+    // of the wall-clock time the suite runs at (the default 22:00-08:00 window
+    // otherwise silences this producer for anyone running it overnight UTC).
+    await admin
+      .from('user_settings')
+      .update({ verdict_drop_dow: isoWeekday, verdict_drop_time: time, quiet_hours_start: '00:00', quiet_hours_end: '00:00' })
+      .eq('user_id', userId);
 
     for (let i = 0; i < 2; i++) {
       await admin.from('decision_entries').insert({
@@ -82,7 +89,11 @@ describe('Notifications (e2e, live local Supabase)', () => {
     createdUserIds.push(userId);
     await admin.from('users').update({ timezone }).eq('id', userId);
     const { isoWeekday, time } = nowInTimezone(timezone);
-    await admin.from('user_settings').update({ verdict_drop_dow: isoWeekday, verdict_drop_time: time }).eq('user_id', userId);
+    // Never-quiet window (start === end) so the budget assertion is time-independent.
+    await admin
+      .from('user_settings')
+      .update({ verdict_drop_dow: isoWeekday, verdict_drop_time: time, quiet_hours_start: '00:00', quiet_hours_end: '00:00' })
+      .eq('user_id', userId);
     await admin.from('decision_entries').insert({
       user_id: userId,
       decision_date: '2026-01-01',
@@ -168,10 +179,12 @@ describe('Notifications (e2e, live local Supabase)', () => {
     const userId = await createTestUser(admin, `notif-e-${Date.now()}@example.com`);
     createdUserIds.push(userId);
     await admin.from('users').update({ timezone }).eq('id', userId);
-    // Push the drop window far away so it doesn't pre-empt this check.
+    // Push the drop window far away so it doesn't pre-empt this check; and pin
+    // a never-quiet window (start === end) so this positive assertion doesn't
+    // depend on the wall-clock time the suite runs at.
     await admin
       .from('user_settings')
-      .update({ verdict_drop_dow: (nowInTimezone(timezone).isoWeekday % 7) + 1 })
+      .update({ verdict_drop_dow: (nowInTimezone(timezone).isoWeekday % 7) + 1, quiet_hours_start: '00:00', quiet_hours_end: '00:00' })
       .eq('user_id', userId);
 
     const { data: checklist } = await admin
@@ -200,6 +213,12 @@ describe('Notifications (e2e, live local Supabase)', () => {
     const userId = await createTestUser(admin, `notif-f-${Date.now()}@example.com`);
     createdUserIds.push(userId);
     await admin.from('users').update({ timezone }).eq('id', userId);
+    // Never-quiet window (start === end) so this positive assertion is
+    // independent of the wall-clock time the suite runs at.
+    await admin
+      .from('user_settings')
+      .update({ quiet_hours_start: '00:00', quiet_hours_end: '00:00' })
+      .eq('user_id', userId);
 
     // Computed via the same UTC-anchored date-key arithmetic the producer
     // itself uses (todayKeyInTimezone/addDaysToKey), not local Date.setDate()
