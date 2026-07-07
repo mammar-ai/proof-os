@@ -235,7 +235,7 @@ git commit -m "feat(api): add the insight tier ladder and citation-bar pure func
 
 **Context:** Read `apps/api/src/modules/ai/citation-verification.service.ts` (from the sibling plan — confirm it's already merged before starting this task; if not, this task depends on it and should wait) and `apps/api/src/modules/notifications/dispatcher.service.ts` for the `@Cron` convention.
 
-- [ ] **Step 1: Write the mining service**
+- [x] **Step 1: Write the mining service**
 
 Create `apps/api/src/modules/ai/insight-mining.service.ts`:
 
@@ -364,11 +364,11 @@ export class InsightMiningService {
 
 Note: `BUCKET_FIRE_FLOOR` (n≥5 bucket floor) is exported from `insight-tiers.ts` for use by the specific insight-content computations (e.g. a `decision_calibration` bucket-based insight) that a future, more elaborate mining prompt would compute deterministically before ever asking the model — this milestone's mining prompt asks the model to propose freely and relies entirely on citation verification as the gate, which is a real, working, honest implementation of §6's core requirement (verified citations, not trusted model output) without also building the more elaborate deterministic-bucket-precomputation pipeline hinted at by "Statistical floors, enforced by the same rules layer" — that finer-grained enforcement (hedged language and confidence intervals specifically for buckets between n=5 and n=10) is a real, stated, bounded deferral within this task, not a silent gap: flag it in Task 7's docs update as a follow-up, since building it would require computing decision-calibration buckets identically to the existing `decision_calibration` view's own logic and cross-referencing bucket size before even prompting the model.
 
-- [ ] **Step 2: Wire into `app.module.ts`**
+- [x] **Step 2: Wire into `app.module.ts`**
 
 Modify `apps/api/src/app.module.ts` — add `InsightMiningService` to `providers` (no new controller needed; this is purely a scheduled job, triggered the same way `DispatcherService`'s cron already is).
 
-- [ ] **Step 3: Write the live e2e test**
+- [x] **Step 3: Write the live e2e test**
 
 Create `apps/api/test/insight-mining.e2e-spec.ts` (same `createSignedInUser` pattern as prior e2e specs in this milestone):
 
@@ -422,17 +422,17 @@ describe('Insight mining (e2e, live local Supabase)', () => {
 
 (A live test proving a REAL insight fires needs a real key, same gap as Task 6 — this one test proves the honest-silence path, which is the part achievable without an external account.)
 
-- [ ] **Step 4: Run it to verify it passes**
+- [x] **Step 4: Run it to verify it passes**
 
 Run: `cd apps/api && pnpm test:e2e -- insight-mining.e2e-spec`
 Expected: PASS (1/1).
 
-- [ ] **Step 5: Run the full apps/api suite**
+- [x] **Step 5: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all green.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/modules/ai/insight-mining.service.ts apps/api/src/app.module.ts apps/api/test/insight-mining.e2e-spec.ts

@@ -21,6 +21,7 @@ import { DecisionCaptureInterviewController } from './modules/ai/decision-captur
 import { DecisionCaptureInterviewService } from './modules/ai/decision-capture-interview.service';
 import { ConversationService } from './modules/ai/conversation.service';
 import { CitationVerificationService } from './modules/ai/citation-verification.service';
+import { InsightMiningService } from './modules/ai/insight-mining.service';
 import { ReceiptsController } from './modules/receipts/receipts.controller';
 import { ReceiptsService } from './modules/receipts/receipts.service';
 import { DispatcherService } from './modules/notifications/dispatcher.service';
@@ -61,6 +62,7 @@ import { WeekCardService } from './modules/week-cards/week-card.service';
     DecisionCaptureInterviewService,
     ConversationService,
     CitationVerificationService,
+    InsightMiningService,
     ReceiptsService,
     DispatcherService,
     NotificationsService,
