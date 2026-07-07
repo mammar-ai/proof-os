@@ -76,7 +76,7 @@
 
 **Context:** Read both files in full first (both are short, unchanged since M6). This is a small, necessary fix before any real sender can be built — confirm it's really missing by reading the current `dispatchPending()`'s `.select(...)` call before editing.
 
-- [ ] **Step 1: Widen `NotificationToSend`**
+- [x] **Step 1: Widen `NotificationToSend`**
 
 Modify `apps/api/src/modules/notifications/notification-sender.ts` — change the interface:
 
@@ -91,7 +91,7 @@ export interface NotificationToSend {
 
 (`ConsoleNotificationSender`'s `send()` body is unchanged — it already just logs the whole object, so the new field flows through automatically.)
 
-- [ ] **Step 2: Pass `userId` from the dispatcher**
+- [x] **Step 2: Pass `userId` from the dispatcher**
 
 Modify `apps/api/src/modules/notifications/dispatcher.service.ts` — add `user_id` to the select and thread it through:
 
@@ -116,12 +116,12 @@ Modify `apps/api/src/modules/notifications/dispatcher.service.ts` — add `user_
 
 (Everything else in the method is unchanged.)
 
-- [ ] **Step 3: Run the full apps/api suite**
+- [x] **Step 3: Run the full apps/api suite**
 
 Run: `cd apps/api && pnpm test && pnpm test:e2e`
 Expected: all green — `notifications.e2e-spec.ts`'s existing tests never asserted on what was passed to the sender, so this widening doesn't break anything already proven.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/api/src/modules/notifications/notification-sender.ts apps/api/src/modules/notifications/dispatcher.service.ts

@@ -29,7 +29,7 @@ export class DispatcherService {
   async dispatchPending(): Promise<{ sent: number; failed: number }> {
     const { data: rows } = await this.supabase.client
       .from('notification_outbox')
-      .select('id, channel, template_key, payload, attempts')
+      .select('id, user_id, channel, template_key, payload, attempts')
       .eq('status', 'pending')
       .lte('scheduled_for', new Date().toISOString());
 
@@ -37,6 +37,7 @@ export class DispatcherService {
     let failed = 0;
     for (const row of rows ?? []) {
       const result = await this.sender.send({
+        userId: row.user_id,
         channel: row.channel,
         templateKey: row.template_key,
         payload: row.payload,

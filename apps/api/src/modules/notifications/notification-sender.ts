@@ -4,6 +4,7 @@ export interface NotificationSendResult {
 }
 
 export interface NotificationToSend {
+  userId: string;
   channel: 'push' | 'email';
   templateKey: string;
   payload: Record<string, unknown>;
