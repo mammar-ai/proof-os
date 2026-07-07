@@ -20,7 +20,9 @@ function urlBase64ToUint8Array(base64String: string) {
 }
 
 export function PushOptIn({ vapidPublicKey }: { vapidPublicKey: string }) {
-  const [status, setStatus] = useState<"idle" | "enabling" | "enabled" | "unsupported" | "denied">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "enabling" | "enabled" | "unsupported" | "denied" | "error"
+  >("idle");
 
   async function handleEnable() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -28,28 +30,72 @@ export function PushOptIn({ vapidPublicKey }: { vapidPublicKey: string }) {
       return;
     }
     setStatus("enabling");
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      setStatus("denied");
-      return;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setStatus("denied");
+        return;
+      }
+      // Register the worker, then wait for it to become *active*. Registering
+      // returns immediately while the worker may still be installing, and
+      // pushManager.subscribe() throws "no active Service Worker" if called
+      // before then — so gate on navigator.serviceWorker.ready, which resolves
+      // only once a registration has an active worker.
+      await navigator.serviceWorker.register("/sw.js");
+      const registration = await navigator.serviceWorker.ready;
+
+      // Reuse an existing subscription if the browser already has one, rather
+      // than throwing on a re-subscribe with the same key.
+      const existing = await registration.pushManager.getSubscription();
+      const subscription =
+        existing ??
+        (await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+        }));
+
+      const json = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+      const result = await savePushSubscription({ endpoint: json.endpoint, keys: json.keys });
+      setStatus(result.ok ? "enabled" : "error");
+    } catch (err) {
+      console.error("Failed to enable push notifications", err);
+      setStatus("error");
     }
-    const registration = await navigator.serviceWorker.register("/sw.js");
-    const subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-    });
-    const json = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-    const result = await savePushSubscription({ endpoint: json.endpoint, keys: json.keys });
-    setStatus(result.ok ? "enabled" : "idle");
+  }
+
+  // Push delivery needs a VAPID public key. If the server has none configured
+  // (NEXT_PUBLIC_VAPID_PUBLIC_KEY unset), don't offer a button that can only
+  // fail — say so plainly instead. See docs/deployment.md §6.
+  if (!vapidPublicKey) {
+    return (
+      <p className="text-sm text-ink-muted">
+        Push notifications aren&apos;t configured on this server.
+      </p>
+    );
   }
 
   if (status === "enabled") return <p className="text-sm text-ink-muted">Push notifications enabled.</p>;
   if (status === "unsupported") return <p className="text-sm text-ink-muted">Push isn&apos;t supported in this browser.</p>;
-  if (status === "denied") return <p className="text-sm text-ink-muted">Notifications were blocked — enable them in your browser&apos;s site settings.</p>;
+  if (status === "denied")
+    return (
+      <p className="text-sm text-ink-muted">
+        Notifications were blocked — enable them in your browser&apos;s site settings.
+      </p>
+    );
 
   return (
-    <button onClick={handleEnable} disabled={status === "enabling"} className="gradient-accent rounded-xl py-2.5 text-sm font-medium text-bg">
-      {status === "enabling" ? "Enabling…" : "Enable push notifications"}
-    </button>
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={handleEnable}
+        disabled={status === "enabling"}
+        className="gradient-accent rounded-xl py-2.5 text-sm font-medium text-bg transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {status === "enabling" ? "Enabling…" : "Enable push notifications"}
+      </button>
+      {status === "error" && (
+        <p className="text-sm text-rating-down">Couldn&apos;t enable push notifications. Please try again.</p>
+      )}
+    </div>
   );
 }

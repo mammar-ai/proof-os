@@ -2,24 +2,29 @@
 
 import { useState } from "react";
 import { saveProviderConfig, removeProviderConfig, type ProviderConfigSummary } from "@/lib/actions/ai-provider";
-
-const PROVIDER_DEFAULT_MODELS: Record<string, string> = {
-  anthropic: "claude-sonnet-5",
-  openai: "gpt-5",
-  google: "gemini-2.5-flash",
-  openrouter: "anthropic/claude-sonnet-5",
-  custom: "",
-};
+import { PROVIDERS, defaultModelFor, type ProviderId } from "@/lib/ai-models";
+import { Select } from "@/components/ui/select";
+import { ModelPicker } from "@/components/ui/model-picker";
 
 export function AiProviderSettings({ initial }: { initial: ProviderConfigSummary | null }) {
   const [config, setConfig] = useState(initial);
-  const [provider, setProvider] = useState<ProviderConfigSummary["provider"]>(initial?.provider ?? "google");
+  const [provider, setProvider] = useState<ProviderId>(initial?.provider ?? "google");
   const [baseUrl, setBaseUrl] = useState(initial?.baseUrl ?? "");
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState(initial?.model ?? PROVIDER_DEFAULT_MODELS.google);
+  const [model, setModel] = useState(initial?.model ?? defaultModelFor("google"));
   const [backgroundModel, setBackgroundModel] = useState(initial?.backgroundModel ?? "");
   const [status, setStatus] = useState<"idle" | "saving" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+
+  function onProviderChange(next: string) {
+    const p = next as ProviderId;
+    setProvider(p);
+    setModel(defaultModelFor(p));
+    setBackgroundModel("");
+    if (p !== "custom") setBaseUrl("");
+  }
+
+  const canConnect = apiKey.trim().length > 0 && model.trim().length > 0 && (provider !== "custom" || baseUrl.trim().length > 0);
 
   async function handleSave() {
     setStatus("saving");
@@ -56,78 +61,88 @@ export function AiProviderSettings({ initial }: { initial: ProviderConfigSummary
 
   return (
     <div className="glass flex flex-col gap-3 rounded-2xl p-5">
-      <div className="text-sm text-ink-muted">AI Provider</div>
-      <p className="text-xs text-ink-muted">
-        Proof OS runs on your own AI — your key, your provider, your data.
-      </p>
+      <div className="text-sm font-medium text-ink">AI Provider</div>
+      <p className="text-xs text-ink-muted">Proof OS runs on your own AI — your key, your provider, your data.</p>
 
       {config && (
-        <div className="flex items-center justify-between rounded-xl bg-ink-muted/10 px-3 py-2 text-xs text-ink">
+        <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink">
           <span>
             {config.provider} · {config.model} · ····{config.keyLast4}
           </span>
-          <button onClick={handleRemove} className="text-rating-down underline">
+          <button type="button" onClick={handleRemove} className="text-rating-down underline">
             Remove
           </button>
         </div>
       )}
 
-      <select
-        value={provider}
-        onChange={(e) => {
-          const p = e.target.value as ProviderConfigSummary["provider"];
-          setProvider(p);
-          setModel(PROVIDER_DEFAULT_MODELS[p]);
-        }}
-        className="bg-transparent text-sm text-ink outline-none"
-      >
-        <option value="anthropic">Anthropic</option>
-        <option value="openai">OpenAI</option>
-        <option value="google">Google</option>
-        <option value="openrouter">OpenRouter</option>
-        <option value="custom">Custom (OpenAI-compatible)</option>
-      </select>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs text-ink-muted">Provider</span>
+        <Select
+          ariaLabel="AI provider"
+          value={provider}
+          options={PROVIDERS.map((p) => ({ value: p.id, label: p.label }))}
+          onChange={onProviderChange}
+        />
+      </label>
 
       {provider === "custom" && (
-        <input
-          value={baseUrl}
-          onChange={(e) => setBaseUrl(e.target.value)}
-          placeholder="Base URL, e.g. http://localhost:11434/v1"
-          className="bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
-        />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-ink-muted">Base URL</span>
+          <input
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            placeholder="e.g. http://localhost:11434/v1"
+            className="glass rounded-xl px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink-muted focus:ring-2 focus:ring-accent-teal/50"
+          />
+        </label>
       )}
 
-      <input
-        type="password"
-        value={apiKey}
-        onChange={(e) => setApiKey(e.target.value)}
-        placeholder="API key"
-        className="bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
-      />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs text-ink-muted">API key</span>
+        <input
+          type="password"
+          value={apiKey}
+          onChange={(e) => setApiKey(e.target.value)}
+          placeholder="Paste your provider API key"
+          autoComplete="off"
+          className="glass rounded-xl px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink-muted focus:ring-2 focus:ring-accent-teal/50"
+        />
+      </label>
 
-      <input
-        value={model}
-        onChange={(e) => setModel(e.target.value)}
-        placeholder="Model"
-        className="bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
-      />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs text-ink-muted">Model</span>
+        <ModelPicker key={provider} provider={provider} value={model} onChange={setModel} />
+      </label>
 
-      <input
-        value={backgroundModel}
-        onChange={(e) => setBackgroundModel(e.target.value)}
-        placeholder="Background model (optional, cheaper)"
-        className="bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
-      />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs text-ink-muted">Background model (optional, cheaper)</span>
+        <ModelPicker
+          key={`bg-${provider}`}
+          provider={provider}
+          value={backgroundModel}
+          onChange={setBackgroundModel}
+          allowNone
+          placeholder="None"
+        />
+      </label>
 
       {error && <p className="text-sm text-rating-down">{error}</p>}
 
       <button
+        type="button"
         onClick={handleSave}
-        disabled={status === "saving" || !apiKey}
-        className="gradient-accent rounded-xl py-2.5 text-sm font-medium text-bg"
+        disabled={status === "saving" || !canConnect}
+        className="gradient-accent glow-teal rounded-xl py-2.5 text-sm font-medium text-bg transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
       >
-        {status === "saving" ? "Verifying…" : "Connect"}
+        {status === "saving" ? "Verifying…" : config ? "Update key" : "Connect"}
       </button>
+      {!canConnect && status !== "saving" && (
+        <p className="text-center text-xs text-ink-muted">
+          {provider === "custom" && !baseUrl.trim()
+            ? "Enter a base URL and API key to connect."
+            : "Enter your API key to connect."}
+        </p>
+      )}
     </div>
   );
 }
