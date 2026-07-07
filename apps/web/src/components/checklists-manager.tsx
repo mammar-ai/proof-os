@@ -12,6 +12,7 @@ import {
 } from "@/lib/actions/checklists";
 import { ChecklistDraftForm } from "@/components/checklist-draft-form";
 import { GhostState } from "@/components/ghost-state";
+import { Select } from "@/components/ui/select";
 
 interface ChecklistsManagerProps {
   initial: ChecklistRecord[];
@@ -99,24 +100,29 @@ export function ChecklistsManager({ initial, templates, hasProviderConfig }: Che
           value={customName}
           onChange={(e) => setCustomName(e.target.value)}
           placeholder="Checklist name"
-          className="bg-transparent px-2 text-sm text-ink outline-none placeholder:text-ink-muted"
+          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-muted focus:ring-2 focus:ring-accent-teal/50"
         />
-        <select
+        <Select
+          ariaLabel="Checklist type"
           value={customType}
-          onChange={(e) => setCustomType(e.target.value as ChecklistType)}
-          className="bg-transparent px-2 text-sm text-ink outline-none"
-        >
-          <option value="do_confirm">Do → confirm</option>
-          <option value="read_do">Read → do</option>
-        </select>
+          options={[
+            { value: "do_confirm", label: "Do → confirm" },
+            { value: "read_do", label: "Read → do" },
+          ]}
+          onChange={(v) => setCustomType(v as ChecklistType)}
+        />
         <textarea
           value={customItems}
           onChange={(e) => setCustomItems(e.target.value)}
           placeholder={"One item per line"}
           rows={4}
-          className="bg-transparent px-2 text-sm text-ink outline-none placeholder:text-ink-muted"
+          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-muted focus:ring-2 focus:ring-accent-teal/50"
         />
-        <button onClick={handleCustom} className="gradient-accent rounded-xl px-4 py-2 text-sm font-medium text-bg">
+        <button
+          type="button"
+          onClick={handleCustom}
+          className="gradient-accent rounded-xl px-4 py-2 text-sm font-medium text-bg transition enabled:hover:brightness-110"
+        >
           Create
         </button>
       </div>

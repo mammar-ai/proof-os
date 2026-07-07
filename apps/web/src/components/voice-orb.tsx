@@ -23,12 +23,12 @@ export function VoiceOrb() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
-            className="glass fixed bottom-24 right-6 z-40 w-72 rounded-2xl p-5"
+            className="glass fixed bottom-40 right-6 z-40 w-72 rounded-2xl p-5"
           >
             <div className="mb-3 flex items-center justify-between">
               <span className="text-sm font-medium text-ink">Voice agent</span>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-muted">
-                preview
+                preview · simulated
               </span>
             </div>
 
@@ -53,6 +53,7 @@ export function VoiceOrb() {
             </p>
 
             <button
+              type="button"
               onClick={() => setListening((v) => !v)}
               className="gradient-accent mt-3 w-full rounded-xl py-2 text-sm font-medium text-bg"
             >
@@ -63,11 +64,12 @@ export function VoiceOrb() {
       </AnimatePresence>
 
       <motion.button
+        type="button"
         onClick={() => setOpen((v) => !v)}
         whileTap={{ scale: 0.92 }}
         animate={{ scale: [1, 1.06, 1] }}
         transition={{ scale: { duration: 2.4, repeat: Infinity, ease: "easeInOut" } }}
-        className="gradient-accent glow-teal fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full"
+        className="gradient-accent glow-teal fixed bottom-24 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full"
         aria-label="Open voice agent"
       >
         <svg viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-bg" strokeWidth={2}>
