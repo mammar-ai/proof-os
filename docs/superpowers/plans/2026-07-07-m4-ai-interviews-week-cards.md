@@ -1859,20 +1859,20 @@ git commit -m "feat(web): add the Card Wall with client-side Canvas image export
 - Modify: `CLAUDE.md`, `AGENTS.md`
 - Modify: `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`
 
-- [ ] **Step 1: Full workspace verification**
+- [x] **Step 1: Full workspace verification**
 
 Run: `pnpm -r build && pnpm -r test` (unit) and `cd apps/api && pnpm test:e2e` (e2e)
 Expected: all clean.
 
-- [ ] **Step 2: Update the master plan**
+- [x] **Step 2: Update the master plan**
 
 Add a "## M4 Continuation (AI Interviews & Week Cards) Completion Notes" section to `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`, matching the style of prior completion-notes sections — cover the shared conversation service, the transcript-serialization and completion-marker judgment calls, the citation-verification reuse, the hard_week threshold, and the Canvas-export decision. Note this plan does not close out M4 entirely — the sibling plan (insight mining, adapter verification, real notification delivery) is the other half.
 
-- [ ] **Step 3: Update `CLAUDE.md` and `AGENTS.md`**
+- [x] **Step 3: Update `CLAUDE.md` and `AGENTS.md`**
 
 Add a progress paragraph, update "What's Remaining" to narrow M4's scope down to only what the sibling plan covers, add a Document Map row for this plan file.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add CLAUDE.md AGENTS.md docs/superpowers/plans/2026-07-05-proof-os-mlp.md docs/superpowers/plans/2026-07-07-m4-ai-interviews-week-cards.md
