@@ -856,7 +856,7 @@ git commit -m "feat(api): connect real Web Push and Resend email delivery behind
 
 **Context:** Read `apps/api/test/checklist-draft.e2e-spec.ts` in full — its `maybeDescribe = GEMINI_KEY ? describe : describe.skip` pattern is exactly what each of these 4 files reuses, one new env var each. **This task's acceptance is that all 4 files exist, compile, and skip cleanly with no key set** — proving 4 more providers live requires real API keys this plan cannot supply (the same external-account gap as M7's Render/Vercel and this plan's own Resend/VAPID setup), not something to fake with a mocked assertion.
 
-- [ ] **Step 1: Write the Anthropic live spec**
+- [x] **Step 1: Write the Anthropic live spec**
 
 Create `apps/api/test/anthropic-live.e2e-spec.ts` — copy `checklist-draft.e2e-spec.ts`'s exact structure (imports, `createSignedInUser`, `beforeAll`/`afterAll`), replacing `GEMINI_KEY`/`'google'`/`'gemini-2.5-flash'` with:
 
@@ -887,29 +887,29 @@ maybeDescribe('BYOK AI: Anthropic live (e2e, real API + live local Supabase)', (
 });
 ```
 
-- [ ] **Step 2: Write the OpenAI live spec**
+- [x] **Step 2: Write the OpenAI live spec**
 
 Create `apps/api/test/openai-live.e2e-spec.ts` — same structure, `TEST_OPENAI_API_KEY`, `provider: 'openai'`, `model: 'gpt-4o-mini'`, `baseUrl: null`.
 
-- [ ] **Step 3: Write the OpenRouter live spec**
+- [x] **Step 3: Write the OpenRouter live spec**
 
 Create `apps/api/test/openrouter-live.e2e-spec.ts` — same structure, `TEST_OPENROUTER_API_KEY`, `provider: 'openrouter'`, a real free-tier-friendly OpenRouter model id (e.g. `'meta-llama/llama-3.1-8b-instruct:free'` at time of writing — confirm the exact current free-tier model slug at openrouter.ai/models when a real key becomes available, since these slugs change over time and this plan can't verify one live).
 
-- [ ] **Step 4: Write the custom-endpoint live spec**
+- [x] **Step 4: Write the custom-endpoint live spec**
 
 Create `apps/api/test/custom-endpoint-live.e2e-spec.ts` — same structure, `TEST_CUSTOM_ENDPOINT_API_KEY` **and** `TEST_CUSTOM_ENDPOINT_BASE_URL` (a custom endpoint has no fixed base URL, unlike the other 4 providers — both env vars must be set for this one to run), `provider: 'custom'`.
 
-- [ ] **Step 5: Run all 4 to confirm they skip cleanly with no keys set**
+- [x] **Step 5: Run all 4 to confirm they skip cleanly with no keys set**
 
 Run: `cd apps/api && pnpm test:e2e -- anthropic-live openai-live openrouter-live custom-endpoint-live`
 Expected: all 4 suites report as skipped (not failed, not passed-with-0-assertions) — confirm the actual Jest output shows `skipped` for each, since a `describe.skip` that's silently misconfigured to always skip (even with a key set) would be a much worse bug than the 4 unverified providers themselves.
 
-- [ ] **Step 6: Run the full apps/api e2e suite to confirm nothing else broke**
+- [x] **Step 6: Run the full apps/api e2e suite to confirm nothing else broke**
 
 Run: `cd apps/api && pnpm test:e2e`
 Expected: all pre-existing suites still pass; the 4 new ones show as skipped.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/test/anthropic-live.e2e-spec.ts apps/api/test/openai-live.e2e-spec.ts apps/api/test/openrouter-live.e2e-spec.ts apps/api/test/custom-endpoint-live.e2e-spec.ts
