@@ -957,6 +957,33 @@ This is the first of two plans that together close out M4 (see "What's Remaining
 
 ---
 
+## M4 Continuation — Insights, Adapters & Delivery Completion Notes
+
+**Detailed plan:** `docs/superpowers/plans/2026-07-07-m4-insights-adapters-delivery.md`
+
+The second and final plan closing out M4. With this, **Milestone 4 — and the entire project's original scope — is complete**, modulo the account-gated items explicitly listed at the end of this section.
+
+**A real gap found during planning, not by a failing test:** the M6 dispatcher's `dispatchPending()` selected `id, channel, template_key, payload, attempts` but not `user_id`, and `NotificationToSend` had no `userId` field — so no real sender could ever look up *who* to deliver to (which push subscriptions, which email). Fixed first (Task 1): widened the interface and the select, threaded `row.user_id` through. The existing `notifications.e2e-spec.ts` never asserted on what was passed to the sender, so this was invisible until a real sender needed it.
+
+**Scheduled insight mining (`InsightMiningService`, weekly `@Cron`)** reuses the "model proposes, deterministic code verifies" spine established by M5 Receipts and Plan A's citation verification. Tier selection is pure and unit-tested (`insight-tiers.ts`): `eligibleTier(accountAgeDays)` walks the §6 data-volume ladder (descriptive < 28 days, correlational ≥ 28, contextual ≥ 56, longitudinal ≥ 90), and `clearsCitationBar(n)` is the ≥ 2 gate. The service tries the highest tier the account's age qualifies for and falls through to lower tiers if a higher one's citations don't verify, picking the strongest candidate that actually clears the evidence bar; if nothing clears it, no row is written and the UI's own fallback copy runs — silence is correct, exactly the Receipts-engine precedent. The AI's proposed `{entry_type, entry_id, quote}` citations are re-verified against real user-owned rows by the shared `CitationVerificationService` before anything persists.
+
+**A stated, bounded deferral inside Task 3 (not a silent gap):** the finer-grained §6 "statistical floors" — hedged language and confidence intervals specifically for decision-calibration buckets between n=5 and n=10 — are deferred. Building them would require computing calibration buckets identically to the existing `decision_calibration` view's own logic and cross-referencing bucket size *before* prompting the model; this milestone's mining prompt instead asks the model to propose freely and relies entirely on citation verification as the gate, which is a real, working, honest implementation of §6's core requirement (verified citations, never trusted model output). `BUCKET_FIRE_FLOOR`/`BUCKET_HEDGE_FLOOR` are exported from `insight-tiers.ts` for that future refinement.
+
+**Real push + email delivery (Task 5) replaces M6's `ConsoleNotificationSender` logging stub** with a `RealNotificationSender` that routes push → `WebPushSender` (the `web-push` library, VAPID-based Web Push — chosen because it needs no third-party account, just a generated keypair) and email → `ResendEmailSender` (Resend, chosen as the minimal-setup transactional email API). Push subscriptions are stored in a new `push_subscriptions` table (migration 0014, one row per browser/device) written by a new `POST /push-subscriptions` controller, with a service-worker + `PushManager.subscribe` opt-in on the Settings screen.
+
+**Three real bugs / gaps caught live during Task 4/5, in the project's own tradition:**
+1. **A sixth would-be occurrence of the missing-`GRANT` bug class, caught before it shipped.** `push_subscriptions`'s migration initially granted `service_role` only `SELECT`, but the subscription controller upserts via the service-role `SupabaseService` client — a service-role `INSERT`/`UPDATE` with SELECT-only grant fails with Postgres `42501`. Diagnosed from the data-access shape before running the e2e, fixed to `GRANT SELECT, INSERT, UPDATE ON push_subscriptions TO service_role`, then proven live with a `SET ROLE service_role` insert probe returning a foreign-key violation (`23503`, grant fine) rather than `42501`. `ai_insights` was probed the same way and was already correct (it was in the M0 schema).
+2. **Both real senders threw at construction when their keys were unset, crashing NestJS DI and taking down 15 of 17 e2e suites.** `web-push`'s `setVapidDetails('', '')` and `new Resend('')` both throw on empty credentials — and this environment (and any deploy before the operator sets the keys) has them empty. Fixed by guarding construction: each sender is inert-but-registered when unconfigured and returns `{ ok: false, error }` from `send()` rather than throwing, so the dispatcher's existing retry/backoff handles it and the app boots fine with no notification credentials. This is the load-bearing reason the app deploys cleanly before any push/email account exists.
+3. **Silent-error hardening:** both senders now surface their Supabase lookup `error` instead of letting a failed query masquerade as "no subscription"/"no email on file" — the same swallowed-error shape this project has been bitten by repeatedly.
+
+**Adapter live-verification (Task 6) ships scaffolding, honestly not proof.** Four e2e specs (`anthropic-live`, `openai-live`, `openrouter-live`, `custom-endpoint-live`) mirror the Gemini live spec's `maybeDescribe = KEY ? describe : describe.skip` pattern, one `TEST_*_API_KEY` each (the custom endpoint additionally requires `TEST_CUSTOM_ENDPOINT_BASE_URL`). **This task's verified acceptance is that all four skip cleanly with no key set** (confirmed live: `4 skipped, 0 of 4 total`), not "four more providers proven live" — that needs real account keys this plan cannot supply, the same external-account gap as the deployment's Render/Vercel/Resend setup. The scaffolding makes each a same-day task the moment a key is available.
+
+**What is account-gated and genuinely remains (nothing else does):** live-verifying the four non-Gemini adapters against real provider keys; and connecting real Resend + VAPID credentials in a deployed environment (the code is done and fails gracefully without them; `docs/deployment.md` §6 documents the exact env vars and the no-account `npx web-push generate-vapid-keys` step). Both are operator actions, not remaining engineering.
+
+188 tests passing workspace-wide (27 `packages/shared` + 47 `apps/web` + 60 `apps/api` unit + 54 `apps/api` e2e), plus 4 adapter-live e2e suites skipping cleanly; `pnpm -r build` clean across all three packages.
+
+---
+
 ## Self-Review Notes (author)
 
 - Spec coverage: M0–M6 map to spec §3 (three numbers: M2/M3; five moments: M3/M4/M5), §4 (tokens: M0 Task 7), §5 (M6), §6 (M4), §8 phasing (Phase-0 items all covered; Phase-1+ intentionally not planned yet).

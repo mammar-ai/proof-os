@@ -925,24 +925,24 @@ git commit -m "test(api): add live-verification scaffolding for the 4 remaining 
 - Modify: `CLAUDE.md`, `AGENTS.md`
 - Modify: `docs/superpowers/plans/2026-07-05-proof-os-mlp.md`
 
-- [ ] **Step 1: Full workspace verification**
+- [x] **Step 1: Full workspace verification**
 
 Run: `pnpm -r build && pnpm -r test` and `cd apps/api && pnpm test:e2e`
 Expected: all clean.
 
-- [ ] **Step 2: Update the deployment guide**
+- [x] **Step 2: Update the deployment guide**
 
 Modify `docs/deployment.md` — add a new section documenting the 6 new env vars this plan introduces, matching the existing `PROVIDER_KEY_ENCRYPTION_KEY`/`NOTIFICATION_DISPATCH_SECRET` documentation style exactly: `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (generate with `npx web-push generate-vapid-keys`, no account needed), `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (apps/web, the same public key value), `RESEND_API_KEY` (requires a free Resend account), `RESEND_FROM_ADDRESS` (requires verifying a sending domain with Resend, or using their shared testing domain for a low-volume start), and the 5 `TEST_*_API_KEY`/`TEST_CUSTOM_ENDPOINT_BASE_URL` variables from Task 6 (these are dev-only, never needed in production — say so explicitly so a deployer doesn't think they're required).
 
-- [ ] **Step 3: Update the master plan**
+- [x] **Step 3: Update the master plan**
 
 Add a "## M4 Continuation (Insights, Adapters & Delivery) Completion Notes" section to `docs/superpowers/plans/2026-07-05-proof-os-mlp.md` — cover the `userId`-passing fix found during planning, the tier-selection/citation-bar design, the deferred bucket-level hedging refinement (Task 3's note), the Web Push/Resend choices and why, and the honest "scaffolding, not proof" framing for the 4 adapters. State clearly that between this plan and its sibling, **Milestone 4 — and the entire project's original scope — is complete**, modulo the account-gated items explicitly listed (real API keys for 4 providers, and whatever Resend/VAPID account setup a human still needs to do per the updated deployment guide).
 
-- [ ] **Step 4: Update `CLAUDE.md` and `AGENTS.md`**
+- [x] **Step 4: Update `CLAUDE.md` and `AGENTS.md`**
 
 Update the Progress section, clear out the remaining M4-continuation bullet from "What's Remaining" (replacing it with, if anything remains, only the account-gated items — live-verifying 4 adapters, connecting real Resend/VAPID accounts in an actual deployed environment), add Document Map rows for both M4-continuation plan files.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/deployment.md CLAUDE.md AGENTS.md docs/superpowers/plans/2026-07-05-proof-os-mlp.md docs/superpowers/plans/2026-07-07-m4-insights-adapters-delivery.md

@@ -105,7 +105,41 @@ value>`. This both keeps the process awake and directly triggers dispatch,
 so it works even if the in-process cron's own timing drifts across a
 cold start.
 
-## 6. Post-deploy smoke test
+## 6. Enable real push + email notifications (optional)
+
+Notifications are produced and queued regardless of these vars, but actual
+**delivery** needs a push keypair and an email provider. With none set,
+`RealNotificationSender` fails each send gracefully (returns `{ ok: false }`,
+never throws — the dispatcher's retry/audit bookkeeping handles it), so the
+app is fully functional; users just won't receive pushes/emails until you do
+this. Set these in the Render dashboard (apps/api) unless noted otherwise:
+
+- `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` — a Web Push keypair, **no account
+  needed**. Generate once with `npx web-push generate-vapid-keys` and paste the
+  two values. These sign push messages so browsers accept them (see
+  `WebPushSender`, which skips sending entirely if either is unset).
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — set this on **Vercel** (apps/web), to the
+  **same value** as `VAPID_PUBLIC_KEY`. It must be `NEXT_PUBLIC_`-prefixed
+  because the browser's `PushManager.subscribe` reads it client-side (see
+  `push-opt-in.tsx`); the private key never leaves apps/api.
+- `RESEND_API_KEY` — requires a free [Resend](https://resend.com) account.
+  Used by `ResendEmailSender` for the email-channel notifications (the Monthly
+  Proof Report); unset → email sends fail gracefully, same as above.
+- `RESEND_FROM_ADDRESS` — the `From:` address (e.g. `Proof OS
+  <notifications@yourdomain.com>`). Requires verifying a sending domain in
+  Resend, or use their shared testing domain (`onboarding@resend.dev`) for a
+  low-volume start.
+
+Dev-only, **never needed in production**: the five `TEST_GEMINI_API_KEY`,
+`TEST_ANTHROPIC_API_KEY`, `TEST_OPENAI_API_KEY`, `TEST_OPENROUTER_API_KEY`, and
+`TEST_CUSTOM_ENDPOINT_API_KEY` (+ `TEST_CUSTOM_ENDPOINT_BASE_URL`,
+`TEST_OPENROUTER_MODEL`, `TEST_CUSTOM_ENDPOINT_MODEL`) variables only ever gate
+the adapters' live e2e tests locally — leave them entirely unset on Render and
+Vercel. Users bring their own provider keys through the app's Settings screen
+(encrypted at rest via `PROVIDER_KEY_ENCRYPTION_KEY`); the server never needs a
+provider key of its own.
+
+## 7. Post-deploy smoke test
 
 - Sign in via the deployed login page with a real email; confirm the magic
   link arrives and completing it lands you on `/onboarding` (fresh account)
