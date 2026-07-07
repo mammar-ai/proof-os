@@ -138,7 +138,7 @@ git commit -m "fix(api): pass userId to NotificationSender, a real gap blocking 
 
 **Context:** Read proof-os-ai-architecture.md §6 again for the exact tier ladder and bucket floors. This is pure, deterministic logic — no AI call, no DB — kept separate from the mining service so it's directly unit-testable.
 
-- [ ] **Step 1: Write the failing unit tests**
+- [x] **Step 1: Write the failing unit tests**
 
 Create `apps/api/src/modules/ai/insight-tiers.spec.ts`:
 
@@ -174,12 +174,12 @@ describe('clearsCitationBar', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd apps/api && pnpm test -- insight-tiers`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `apps/api/src/modules/ai/insight-tiers.ts`:
 
@@ -212,12 +212,12 @@ export const BUCKET_FIRE_FLOOR = 5; // insights fire only on buckets with n >= 5
 export const BUCKET_HEDGE_FLOOR = 10; // any insight on a bucket below n = 10 renders hedged language + its confidence interval
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `cd apps/api && pnpm test -- insight-tiers`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/ai/insight-tiers.ts apps/api/src/modules/ai/insight-tiers.spec.ts
