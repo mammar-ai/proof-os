@@ -1622,7 +1622,7 @@ git commit -m "feat(api): compose Week Cards from weekly reviews, with an honest
 
 **Context:** Read `apps/web/src/app/globals.css` for the existing `glass`/`gradient-accent` classes (used for the in-app card display) — the EXPORTED image is deliberately different (ink-on-paper: off-white background, dark text), per this plan's header.
 
-- [ ] **Step 1: Write the data-fetching action**
+- [x] **Step 1: Write the data-fetching action**
 
 Create `apps/web/src/lib/actions/week-cards.ts`:
 
@@ -1664,7 +1664,7 @@ export async function listWeekCards(): Promise<WeekCardView[]> {
 }
 ```
 
-- [ ] **Step 2: Write the canvas export function**
+- [x] **Step 2: Write the canvas export function**
 
 Create `apps/web/src/lib/week-card-canvas.ts`:
 
@@ -1759,7 +1759,7 @@ export function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string)
 }
 ```
 
-- [ ] **Step 3: Write the Card Wall component**
+- [x] **Step 3: Write the Card Wall component**
 
 Create `apps/web/src/components/week-card-wall.tsx`:
 
@@ -1811,7 +1811,7 @@ export function WeekCardWall({ cards }: { cards: WeekCardView[] }) {
 }
 ```
 
-- [ ] **Step 4: Write the page**
+- [x] **Step 4: Write the page**
 
 Create `apps/web/src/app/cards/page.tsx`:
 
@@ -1839,12 +1839,12 @@ export default async function CardsPage() {
 }
 ```
 
-- [ ] **Step 5: Run the full apps/web suite and build**
+- [x] **Step 5: Run the full apps/web suite and build**
 
 Run: `pnpm --filter @proof-os/web test && pnpm --filter @proof-os/web build`
 Expected: both clean.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/lib/actions/week-cards.ts apps/web/src/lib/week-card-canvas.ts apps/web/src/components/week-card-wall.tsx apps/web/src/app/cards/page.tsx
