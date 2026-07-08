@@ -67,11 +67,16 @@ git push -u origin main
 
 ## 4. Deploy apps/web to Vercel
 
-1. In the Vercel dashboard: New Project, import the same GitHub repo.
-   Vercel reads the root `vercel.json` automatically — leave the dashboard's
-   "Root Directory" setting at its default (repo root); do **not** override
-   it to `apps/web`, since `vercel.json`'s own `buildCommand`/`outputDirectory`
-   already handle the nested layout.
+1. In the Vercel dashboard: New Project, import the same GitHub repo. **Set the
+   "Root Directory" to `apps/web`** (Settings → General → Root Directory).
+   Vercel then reads `apps/web/vercel.json`, whose `buildCommand` builds the
+   shared workspace package before the Next.js app (it's consumed as built
+   `dist`, and `next.config.ts` does not transpile it from source). Do **not**
+   leave Root Directory at the repo root: Vercel's Next.js detection looks for
+   `next` in the root-directory `package.json`, which the workspace root does
+   not have, and the build fails with "No Next.js version detected" (this is a
+   real failure that happened once — the earlier root-`vercel.json` approach was
+   wrong and has been removed).
 2. Set env vars (Project Settings → Environment Variables):
    - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` — same
      values as apps/api's `SUPABASE_URL`/`SUPABASE_ANON_KEY` from step 2.

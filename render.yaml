@@ -9,8 +9,12 @@ services:
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /health
     envVars:
+      # Node 22+ is required: @supabase/supabase-js (realtime-js) needs a native
+      # global WebSocket, which only exists from Node 22 on. Node 20 crashes the
+      # app at boot ("native WebSocket not found") when SupabaseService calls
+      # createClient. See docs/deployment.md.
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
       # The rest are secrets or deployment-specific values -- `sync: false`
       # means Render prompts for them once in its dashboard rather than
       # storing them in this repo. See docs/deployment.md for the exact
