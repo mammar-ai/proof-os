@@ -6,3 +6,6 @@ dist/
 !.env.example
 supabase/.temp/
 coverage/
+
+# Local deploy scratch (holds real secrets — never commit)
+.temp/
