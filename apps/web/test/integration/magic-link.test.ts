@@ -2,9 +2,15 @@ import { describe, it, expect } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54331";
-const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const MAILPIT_URL = "http://127.0.0.1:54334";
 const REDIRECT_TO = "http://localhost:3000/auth/callback";
+
+// This is a LIVE integration test: it needs the local Supabase stack actually
+// running (Auth on :54331, Mailpit on :54334) plus the anon key from .env.local.
+// In CI — and anywhere that infra/env is absent — it skips cleanly instead of
+// crashing, mirroring the adapter live-verification specs' maybeDescribe pattern.
+const maybeDescribe = ANON_KEY ? describe : describe.skip;
 
 interface MailpitMessage {
   ID: string;
@@ -33,7 +39,7 @@ function extractVerifyLink(emailText: string): string {
   return match[0];
 }
 
-describe("magic-link auth round trip (real local Supabase)", () => {
+maybeDescribe("magic-link auth round trip (real local Supabase)", () => {
   it("delivers a working session end to end", async () => {
     const email = `m1-test-${Date.now()}@example.com`;
 
@@ -43,7 +49,7 @@ describe("magic-link auth round trip (real local Supabase)", () => {
     // flow link instead (#access_token=... fragment, no `code` param at
     // all) and this test's code-extraction step would fail — confirmed by
     // hand against the live local instance before writing this test.
-    const supabase = createClient(SUPABASE_URL, ANON_KEY, {
+    const supabase = createClient(SUPABASE_URL, ANON_KEY!, {
       auth: { flowType: "pkce" },
     });
 
